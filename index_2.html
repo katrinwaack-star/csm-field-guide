@@ -1,0 +1,1270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Basecamp — The CSM Field Guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700;9..144,900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{
+  --ink:#13201C;
+  --panel:#1B2C26;
+  --panel-soft:#223830;
+  --paper:#F1ECDC;
+  --paper-dim:#E7E1CC;
+  --brass:#C9A227;
+  --brass-soft:#E0C158;
+  --teal:#3E8079;
+  --teal-soft:#6FAFA8;
+  --ink-text:#1C2420;
+  --muted:#9CAA9F;
+  --muted-dark:#6E7C73;
+  --risk-green:#3F8F5B;
+  --risk-yellow:#D9A23B;
+  --risk-red:#C0503A;
+  --line:rgba(241,236,220,0.12);
+  --shadow:0 8px 24px rgba(0,0,0,0.28);
+  --radius:14px;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:var(--ink);
+  color:var(--paper);
+  font-family:'Inter',sans-serif;
+  font-size:15px;
+  line-height:1.6;
+  -webkit-font-smoothing:antialiased;
+}
+h1,h2,h3,h4{font-family:'Fraunces',serif;font-weight:700;margin:0;letter-spacing:-0.01em;}
+.mono{font-family:'JetBrains Mono',monospace;}
+a{color:inherit;}
+button{font-family:inherit;cursor:pointer;}
+::selection{background:var(--brass);color:var(--ink);}
+
+/* topographic contour texture */
+.contours{
+  background-image:
+    repeating-radial-gradient(circle at 18% 24%, transparent 0, transparent 26px, rgba(241,236,220,0.035) 27px, transparent 28px, transparent 56px),
+    repeating-radial-gradient(circle at 82% 70%, transparent 0, transparent 34px, rgba(201,162,39,0.045) 35px, transparent 36px, transparent 70px);
+}
+
+/* ---------- layout ---------- */
+.app{display:flex;min-height:100vh;}
+.sidebar{
+  width:272px;flex-shrink:0;background:var(--panel);
+  border-right:1px solid var(--line);
+  display:flex;flex-direction:column;
+  position:sticky;top:0;height:100vh;overflow-y:auto;
+  z-index:20;
+}
+.brand{
+  display:flex;align-items:center;gap:10px;
+  padding:22px 20px 16px;border-bottom:1px solid var(--line);
+}
+.compass{width:34px;height:34px;flex-shrink:0;}
+.brand-text h1{font-size:17px;color:var(--paper);}
+.brand-text span{display:block;font-size:11px;color:var(--brass-soft);font-family:'JetBrains Mono',monospace;letter-spacing:0.06em;margin-top:2px;}
+
+.nav-section{padding:16px 12px;border-bottom:1px solid var(--line);}
+.nav-label{font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:0.12em;color:var(--muted-dark);text-transform:uppercase;padding:0 10px 8px;}
+.nav-item{
+  display:flex;align-items:center;gap:10px;
+  width:100%;background:none;border:none;color:var(--paper);
+  padding:10px 10px;border-radius:9px;text-align:left;font-size:13.5px;
+  transition:background 0.15s;
+}
+.nav-item:hover{background:var(--panel-soft);}
+.nav-item.active{background:var(--panel-soft);color:var(--brass-soft);}
+.nav-stamp{
+  width:24px;height:24px;border-radius:50%;border:1.5px solid var(--muted-dark);
+  display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0;
+  font-family:'Fraunces',serif;
+}
+.nav-item.active .nav-stamp, .nav-item .nav-stamp.done{border-color:var(--brass);color:var(--brass-soft);}
+.nav-progress-row{flex:1;display:flex;flex-direction:column;gap:3px;}
+.nav-progress-row .bar{height:3px;border-radius:2px;background:rgba(241,236,220,0.12);overflow:hidden;}
+.nav-progress-row .bar i{display:block;height:100%;background:var(--brass);}
+.nav-progress-row small{font-size:10.5px;color:var(--muted);font-family:'JetBrains Mono',monospace;}
+
+.sidebar-footer{margin-top:auto;padding:16px 20px;border-top:1px solid var(--line);}
+.reset-btn{background:none;border:1px solid var(--line);color:var(--muted);font-size:11.5px;padding:8px 12px;border-radius:8px;width:100%;font-family:'JetBrains Mono',monospace;}
+.reset-btn:hover{border-color:var(--risk-red);color:var(--risk-red);}
+
+.menu-toggle{display:none;}
+
+main{flex:1;min-width:0;padding:36px 44px 80px;max-width:1180px;}
+.crumbs{font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--muted);margin-bottom:18px;display:flex;gap:6px;flex-wrap:wrap;}
+.crumbs button{background:none;border:none;color:var(--teal-soft);font-family:inherit;font-size:inherit;padding:0;}
+.crumbs button:hover{color:var(--brass-soft);}
+
+/* ---------- dashboard ---------- */
+.hero{
+  background:var(--panel);border:1px solid var(--line);border-radius:18px;
+  padding:34px 36px;display:flex;align-items:center;justify-content:space-between;gap:30px;
+  margin-bottom:30px;position:relative;overflow:hidden;
+}
+.hero::before{content:"";position:absolute;inset:0;}
+.hero.contours::before{display:none;}
+.hero-left{position:relative;z-index:1;}
+.eyebrow{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.12em;color:var(--brass-soft);text-transform:uppercase;margin-bottom:8px;}
+.hero h2{font-size:30px;color:var(--paper);margin-bottom:8px;}
+.hero p{color:var(--muted);max-width:480px;font-size:14px;}
+.hero-cta{
+  margin-top:18px;background:var(--brass);color:var(--ink);border:none;
+  padding:11px 20px;border-radius:9px;font-weight:600;font-size:13.5px;
+}
+.hero-cta:hover{background:var(--brass-soft);}
+.ring-wrap{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:6px;flex-shrink:0;}
+.ring-wrap .rank{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted);text-align:center;}
+.ring-wrap .rank b{color:var(--brass-soft);display:block;font-size:13px;margin-top:2px;}
+.ring-num{font-family:'JetBrains Mono',monospace;font-size:20px;font-weight:700;fill:var(--paper);}
+
+.section-title{display:flex;align-items:baseline;justify-content:space-between;margin:34px 0 14px;}
+.section-title h3{font-size:19px;color:var(--paper);}
+.section-title small{font-family:'JetBrains Mono',monospace;color:var(--muted);font-size:11.5px;}
+
+.trail-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;}
+.trail-card{
+  background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;
+  display:flex;flex-direction:column;gap:10px;transition:border-color 0.15s, transform 0.15s;
+}
+.trail-card:hover{border-color:var(--brass);transform:translateY(-2px);}
+.trail-top{display:flex;align-items:flex-start;gap:12px;}
+.stamp{
+  width:42px;height:42px;border-radius:50%;flex-shrink:0;
+  border:2px solid var(--brass);display:flex;align-items:center;justify-content:center;
+  font-family:'Fraunces',serif;font-size:18px;color:var(--brass-soft);background:rgba(201,162,39,0.08);
+}
+.trail-top h4{font-size:15.5px;color:var(--paper);line-height:1.3;}
+.trail-card p{color:var(--muted);font-size:12.8px;margin:0;flex:1;}
+.trail-meta{display:flex;align-items:center;justify-content:space-between;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted);}
+.bar{height:5px;border-radius:3px;background:rgba(241,236,220,0.1);overflow:hidden;}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),var(--brass));}
+
+/* ---------- trail / module view ---------- */
+.trail-header{margin-bottom:8px;}
+.trail-header .stamp{width:54px;height:54px;font-size:22px;margin-bottom:14px;}
+.trail-header h2{font-size:27px;color:var(--paper);}
+.trail-header p{color:var(--muted);max-width:640px;margin-top:8px;font-size:14px;}
+
+.waypoint-list{position:relative;margin-top:30px;padding-left:30px;}
+.waypoint-list::before{
+  content:"";position:absolute;left:9px;top:8px;bottom:8px;width:2px;
+  background:repeating-linear-gradient(to bottom, var(--line) 0 6px, transparent 6px 12px);
+}
+.module-card{
+  position:relative;background:var(--panel);border:1px solid var(--line);border-radius:14px;
+  padding:18px 20px;margin-bottom:14px;cursor:pointer;transition:border-color 0.15s;
+}
+.module-card:hover{border-color:var(--teal-soft);}
+.module-card::before{
+  content:"";position:absolute;left:-30px;top:24px;width:18px;height:18px;border-radius:50%;
+  background:var(--ink);border:2px solid var(--muted-dark);
+}
+.module-card.complete::before{border-color:var(--brass);background:var(--brass);}
+.module-row{display:flex;align-items:center;justify-content:space-between;gap:14px;}
+.module-row h4{font-size:15.5px;color:var(--paper);margin-bottom:4px;}
+.module-row p{color:var(--muted);font-size:12.8px;margin:0;}
+.module-flag{font-size:11px;font-family:'JetBrains Mono',monospace;color:var(--muted);flex-shrink:0;white-space:nowrap;}
+.module-flag.done{color:var(--brass-soft);}
+.chev{color:var(--muted-dark);font-size:18px;flex-shrink:0;}
+
+.unit-grid{display:grid;gap:10px;margin-top:22px;}
+.unit-card{
+  display:flex;align-items:center;gap:14px;background:var(--panel);border:1px solid var(--line);
+  border-radius:12px;padding:14px 18px;cursor:pointer;transition:border-color 0.15s;
+}
+.unit-card:hover{border-color:var(--teal-soft);}
+.unit-check{
+  width:24px;height:24px;border-radius:50%;border:2px solid var(--muted-dark);flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--ink);
+}
+.unit-check.done{background:var(--brass);border-color:var(--brass);}
+.unit-card h4{font-size:14px;color:var(--paper);font-weight:600;font-family:'Inter',sans-serif;}
+.unit-card .go{margin-left:auto;color:var(--muted-dark);}
+
+/* ---------- unit lesson view ---------- */
+.lesson{max-width:720px;}
+.lesson h2{font-size:25px;color:var(--paper);margin-bottom:18px;}
+.lesson .body p{color:#DCD6C2;margin:0 0 14px;font-size:15px;}
+.lesson .body strong{color:var(--brass-soft);}
+.callout{
+  background:rgba(62,128,121,0.12);border:1px solid rgba(111,175,168,0.35);
+  border-left:4px solid var(--teal);border-radius:10px;padding:16px 18px;margin:20px 0;
+}
+.callout .tag{font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:0.1em;color:var(--teal-soft);text-transform:uppercase;margin-bottom:6px;}
+.callout p{margin:0;color:#DCD6C2;font-size:14px;}
+
+.quiz{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px 24px;margin-top:28px;}
+.quiz .tag{font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:0.1em;color:var(--brass-soft);text-transform:uppercase;margin-bottom:10px;}
+.quiz h4{font-size:15.5px;color:var(--paper);margin-bottom:14px;font-family:'Inter',sans-serif;}
+.opt{
+  display:flex;align-items:flex-start;gap:10px;padding:11px 14px;border:1px solid var(--line);
+  border-radius:9px;margin-bottom:8px;font-size:13.5px;color:var(--paper);transition:border-color 0.15s;
+}
+.opt:hover{border-color:var(--teal-soft);}
+.opt input{margin-top:2px;accent-color:var(--brass);}
+.opt.correct{border-color:var(--risk-green);background:rgba(63,143,91,0.12);}
+.opt.wrong{border-color:var(--risk-red);background:rgba(192,80,58,0.12);}
+.quiz-btn,.complete-btn{
+  background:var(--brass);color:var(--ink);border:none;padding:10px 18px;border-radius:8px;
+  font-weight:600;font-size:13px;margin-top:6px;
+}
+.quiz-btn:disabled{opacity:0.4;cursor:not-allowed;}
+.quiz-btn:hover:not(:disabled),.complete-btn:hover{background:var(--brass-soft);}
+.feedback{margin-top:12px;font-size:13.5px;padding:12px 14px;border-radius:9px;}
+.feedback.ok{background:rgba(63,143,91,0.14);color:#9FD8B2;}
+.feedback.no{background:rgba(192,80,58,0.14);color:#E8B3A4;}
+.lesson-nav{display:flex;justify-content:space-between;align-items:center;margin-top:28px;}
+
+/* ---------- glossary ---------- */
+.gloss-head{margin-bottom:20px;}
+.gloss-search{
+  width:100%;max-width:420px;background:var(--panel);border:1px solid var(--line);
+  color:var(--paper);padding:11px 14px;border-radius:10px;font-size:14px;font-family:inherit;margin-top:14px;
+}
+.gloss-search:focus{outline:none;border-color:var(--brass);}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;}
+.chip{
+  background:var(--panel);border:1px solid var(--line);color:var(--muted);
+  padding:6px 13px;border-radius:20px;font-size:12px;font-family:'JetBrains Mono',monospace;
+}
+.chip.active{border-color:var(--brass);color:var(--brass-soft);background:rgba(201,162,39,0.1);}
+.gloss-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin-top:20px;}
+.term-card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;}
+.term-card h4{font-size:14.5px;color:var(--brass-soft);margin-bottom:6px;font-family:'Inter',sans-serif;}
+.term-card .def{color:#DCD6C2;font-size:13px;margin-bottom:8px;}
+.term-card .ex{font-size:12.3px;color:var(--muted);border-top:1px dashed var(--line);padding-top:8px;}
+.term-card .ex b{color:var(--teal-soft);font-family:'JetBrains Mono',monospace;font-weight:500;font-size:10.5px;letter-spacing:0.06em;}
+.empty-state{color:var(--muted);font-size:13.5px;padding:30px 0;text-align:center;}
+.download-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-top:14px;padding:14px 18px;background:var(--panel);border:1px solid var(--line);border-radius:12px;}
+.download-bar p{margin:0;font-size:13px;color:var(--muted);}
+.download-bar p b{color:var(--paper);display:block;font-size:14px;margin-bottom:2px;}
+.dl-btn{display:flex;align-items:center;gap:8px;background:var(--brass);color:var(--ink);border:none;padding:10px 18px;border-radius:9px;font-weight:700;font-size:13px;white-space:nowrap;flex-shrink:0;}
+.dl-btn:hover{background:var(--brass-soft);}
+.dl-btn svg{flex-shrink:0;}
+
+/* ---------- certificate ribbon ---------- */
+.ribbon{
+  background:linear-gradient(135deg, rgba(201,162,39,0.18), rgba(62,128,121,0.12));
+  border:1px solid var(--brass); border-radius:14px;padding:18px 22px;margin-top:24px;
+  display:flex;align-items:center;gap:14px;
+}
+.ribbon .stamp{background:var(--brass);color:var(--ink);}
+.ribbon b{color:var(--brass-soft);display:block;font-size:14.5px;}
+.ribbon span{color:var(--muted);font-size:12.5px;}
+
+@media (max-width:860px){
+  .sidebar{position:fixed;left:0;top:0;transform:translateX(-100%);transition:transform 0.2s;width:84vw;max-width:300px;}
+  .sidebar.open{transform:translateX(0);}
+  .menu-toggle{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);color:var(--paper);padding:9px 14px;border-radius:9px;margin-bottom:18px;font-family:'JetBrains Mono',monospace;font-size:12px;}
+  main{padding:20px 18px 60px;}
+  .hero{flex-direction:column;align-items:flex-start;}
+  .overlay{display:none;}
+  .overlay.show{display:block;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:15;}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="overlay" id="overlay" onclick="toggleSidebar(false)"></div>
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <svg class="compass" viewBox="0 0 40 40" fill="none">
+        <circle cx="20" cy="20" r="17" stroke="#C9A227" stroke-width="2"/>
+        <circle cx="20" cy="20" r="2" fill="#C9A227"/>
+        <path d="M20 6 L23 19 L20 22 L17 19 Z" fill="#C9A227"/>
+        <path d="M20 34 L17 21 L20 18 L23 21 Z" fill="#6FAFA8"/>
+      </svg>
+      <div class="brand-text">
+        <h1>Basecamp</h1>
+        <span>CSM FIELD GUIDE</span>
+      </div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Overview</div>
+      <button class="nav-item" id="nav-dashboard" onclick="goDashboard()">
+        <span class="nav-stamp">◆</span><span>Dashboard</span>
+      </button>
+      <button class="nav-item" id="nav-glossary" onclick="openGlossary()">
+        <span class="nav-stamp">§</span><span>Glossary</span>
+      </button>
+    </div>
+    <div class="nav-section" style="flex:1;" id="trail-nav"></div>
+    <div class="sidebar-footer">
+      <button class="reset-btn mono" onclick="resetProgress()">Reset my progress</button>
+    </div>
+  </aside>
+  <main id="main"></main>
+</div>
+
+<script>
+/* ============== DATA ============== */
+const POINTS_PER_UNIT = 25;
+const RANKS = [
+  {min:0, name:"Basecamp"},
+  {min:150, name:"Trail Scout"},
+  {min:400, name:"Wayfinder"},
+  {min:700, name:"Summit Strategist"},
+  {min:950, name:"Master CSM Guide"}
+];
+
+const TRAILS = [
+{
+  id:"t1", stamp:"I", title:"Foundations of Customer Success",
+  blurb:"What the CSM role actually is, where it sits in a company, and the mindset shift from Customer Care.",
+  modules:[
+    { id:"t1m1", title:"What Is Customer Success?", summary:"Define the role and how it differs from support and account management.",
+      units:[
+        {id:"t1m1u1", title:"CS vs. Support vs. Account Management",
+          body:`<p>Most people who move into Customer Success come from Customer Care or Support, so it helps to draw a sharp line between the roles. <strong>Customer Support</strong> is reactive: a customer hits a problem, opens a ticket, and Support resolves it. Success is measured in resolution time and ticket volume.</p>
+          <p><strong>Account Management</strong> is commercial: it focuses on the contract, the renewal, and growing revenue, often carrying a sales-adjacent quota.</p>
+          <p><strong>Customer Success</strong> sits between and above both. A CSM is proactive, not reactive — their job is to make sure the customer reaches the outcome they bought the product for, before a ticket or a churn risk ever appears. Where Support asks "what's broken?", a CSM asks "is this customer on track to get the value they paid for?"</p>`,
+          example:`A customer buys a project-management tool to cut meeting time in half. Support waits for the customer to report a bug. A CSM proactively checks usage data in week 3, notices only 2 of 10 team members have logged in, and reaches out before the customer ever files a complaint.`,
+          quiz:{q:"A customer's invoice is overdue and they want to renegotiate price. Whose primary job is this?",
+            options:["Customer Support","Account Management","Customer Success","Engineering"],
+            correct:1, explain:"Pricing, contracts, and commercial terms are core to Account Management. A CSM may be looped in for context on value delivered, but the negotiation itself is commercial."}
+        },
+        {id:"t1m1u2", title:"A Day in the Life of a CSM",
+          body:`<p>There's no single "typical day," but most CSMs rotate through the same buckets of work. <strong>Customer-facing time</strong>: onboarding calls, check-ins, quarterly business reviews (QBRs), and escalation calls. <strong>Internal time</strong>: updating health scores in a CS platform, briefing Sales on an upcoming renewal, or working with Product on a feature request a customer raised.</p>
+          <p><strong>Strategic time</strong>: building success plans, analyzing usage data to spot at-risk accounts, and preparing renewal forecasts for leadership.</p>
+          <p>A CSM with a large "book of business" (the set of accounts they own) might run mostly tech-touch — automated emails and digital programs — while a CSM with a handful of enterprise accounts might spend an entire day on one strategic relationship.</p>`,
+          example:`A mid-market CSM's Tuesday: 9am health-score review across 40 accounts, 10am onboarding kickoff for a new customer, 1pm renewal risk call with a champion who's leaving the company, 3pm internal sync with Product on a feature request, 4pm update CRM notes.`,
+          quiz:{q:"What does 'book of business' refer to?",
+            options:["A CSM's training materials","The set of customer accounts a CSM is responsible for","A company's annual report","A list of product features"],
+            correct:1, explain:"A book of business is simply the portfolio of accounts assigned to a given CSM."}
+        }
+      ]
+    },
+    { id:"t1m2", title:"Where CS Fits & the Career Ladder", summary:"Understand the org chart around you and where this role can lead.",
+      units:[
+        {id:"t1m2u1", title:"The CS Org Chart & Key Stakeholders",
+          body:`<p>Customer Success usually reports up through a VP/Chief Customer Officer, sometimes alongside Support and sometimes alongside Sales — the structure varies a lot by company. What doesn't vary is that a CSM constantly works across teams:</p>
+          <p><strong>Sales</strong> hands off a new customer and needs renewal/expansion forecasts. <strong>Support</strong> handles the tickets a CSM escalates or monitors. <strong>Product</strong> needs the voice of the customer to prioritize the roadmap. <strong>Marketing</strong> wants happy customers for case studies and referrals. <strong>Finance</strong> needs accurate forecasts of what will renew, expand, or churn.</p>
+          <p>A CSM is often described as the "quarterback" of the customer relationship — not because they do everything, but because they coordinate everyone who touches the account.</p>`,
+          example:`A customer mentions in a check-in that they're frustrated by a missing integration. The CSM logs it for Product, flags a related open ticket to Support, and notes the sentiment in the account record so Sales isn't blindsided at renewal time.`,
+          quiz:{q:"Why is a CSM sometimes called the 'quarterback' of the account?",
+            options:["They make all product decisions","They coordinate the teams who touch the customer relationship","They report directly to the CEO","They handle all billing"],
+            correct:1, explain:"The CSM doesn't own every function — they connect Sales, Support, Product, and the customer so nothing falls through the cracks."}
+        },
+        {id:"t1m2u2", title:"Career Ladder: From CSM to CS Leadership",
+          body:`<p>A typical path looks like: <strong>Onboarding Specialist / Implementation Manager</strong> (a focused, time-boxed role) → <strong>CSM</strong> (owns a book of business through the full lifecycle) → <strong>Senior / Strategic CSM</strong> (handles the largest, most complex accounts) → <strong>Team Lead / CS Manager</strong> (manages a pod of CSMs) → <strong>Director / VP of Customer Success</strong>.</p>
+          <p>There's also a parallel track into <strong>CS Operations</strong> (building health-score models, dashboards, and playbooks instead of owning accounts directly) and into <strong>Customer Education or Customer Marketing</strong> for people who enjoy the content/community side.</p>
+          <p>For someone coming from Customer Care, the most common entry point is an Onboarding Specialist or junior/associate CSM role — it lets you build commercial and strategic muscle before owning a full book of business.</p>`,
+          example:`Someone with 3 years in a Support queue takes an Associate CSM role on a low-touch SMB segment, spends 18 months proving they can hit adoption and renewal targets, then moves to a Mid-Market CSM role with a bigger, more strategic book of business.`,
+          quiz:{q:"Which role focuses on building health-score models and playbooks rather than owning a portfolio of accounts directly?",
+            options:["Customer Success Operations","Account Executive","Onboarding Specialist","Customer Support Tier 1"],
+            correct:0, explain:"CS Ops is the behind-the-scenes function that builds the systems, scoring models, and playbooks CSMs use day to day."}
+        }
+      ]
+    },
+    { id:"t1m3", title:"Shifting Your Mindset", summary:"The single biggest adjustment when moving from Care to CSM.",
+      units:[
+        {id:"t1m3u1", title:"Reactive vs. Proactive Thinking",
+          body:`<p>This is the mental shift that matters more than any tool or template. In Customer Care, your day is driven by an inbound queue — a customer reaches out, you respond. Excellence is measured by how well and how fast you handle what comes in.</p>
+          <p>In Customer Success, your day is driven by a plan you set. You decide which accounts to check on this week based on usage data, contract dates, and risk signals — before the customer ever raises their hand. The best CSMs are rarely surprised by a churn; they saw it coming weeks earlier because they were watching the signals, not waiting for a ticket.</p>
+          <p>This doesn't mean you stop responding to customers — it means inbound requests become one input among several, not your entire job.</p>`,
+          example:`A Care agent waits for a customer to ask "how do I export a report?" A CSM notices, via product usage data, that a whole team has never tried the export feature, and proactively sends a short how-to before anyone asks — preventing the frustration that would have generated the ticket.`,
+          quiz:{q:"What best describes the core mindset shift from Customer Care to Customer Success?",
+            options:["Speaking more formally to customers","Working fewer hours","Moving from responding to inbound issues to proactively driving outcomes","Only working with enterprise customers"],
+            correct:2, explain:"The defining shift is proactive ownership of outcomes rather than reactive issue resolution."}
+        },
+        {id:"t1m3u2", title:"Transferable Skills & the Gaps to Close",
+          body:`<p>You're not starting from zero. Customer Care builds genuinely valuable CSM muscle: you already know how to de-escalate a frustrated customer, explain a product clearly, document a conversation, and stay calm under pressure. Those are hard skills that some CSM candidates from sales or consulting backgrounds actually lack.</p>
+          <p>What you'll need to build: <strong>commercial fluency</strong> (reading a contract, understanding ARR/renewal mechanics), <strong>data fluency</strong> (reading a health score, building a simple dashboard view), and <strong>strategic communication</strong> (running a QBR with an executive instead of closing a ticket with an end user).</p>
+          <p>Naming these gaps honestly — and showing you're closing them — is exactly what this handbook, and your job search, should focus on.</p>`,
+          example:`On a resume, instead of "Resolved 40 tickets per day," reframe as "Maintained 98% CSAT while resolving high volumes of customer issues, building the product and communication skills now applied to proactive account management." Same fact, CSM-relevant framing.`,
+          quiz:{q:"Which of these is typically a genuine strength Care professionals bring into CSM roles?",
+            options:["Reading a balance sheet","De-escalating frustrated customers and explaining products clearly","Running enterprise renewal forecasts","Building SQL dashboards"],
+            correct:1, explain:"Communication, de-escalation, and product fluency built in Care transfer directly and are often underrated by candidates themselves."}
+        }
+      ]
+    }
+  ]
+},
+{
+  id:"t2", stamp:"II", title:"The Customer Lifecycle",
+  blurb:"Onboarding, adoption, renewal, expansion, and advocacy — the full arc of a customer relationship.",
+  modules:[
+    { id:"t2m1", title:"Onboarding & Implementation", summary:"The critical first weeks that set the tone for the whole relationship.",
+      units:[
+        {id:"t2m1u1", title:"The Kickoff Call",
+          body:`<p>The kickoff call is the first formal meeting after a deal closes, and it sets expectations for everything that follows. A good kickoff does three things: introduces the team (who does what, who to contact), confirms the customer's <strong>desired outcome</strong> in their own words (not just "use the software" but "cut onboarding time for new hires from 3 weeks to 1"), and lays out a realistic plan and timeline to get there.</p>
+          <p>The single biggest mistake new CSMs make here is talking about features instead of outcomes. A customer doesn't care that you have 200 features — they care whether the 3 that matter to them will get used.</p>`,
+          example:`Instead of opening with "let me show you the dashboard," an effective kickoff opens with: "Last time we spoke, you mentioned your goal is to cut response time by 30% this quarter. Let's map out exactly how we get you there in the next 60 days."`,
+          quiz:{q:"What is the primary purpose of a kickoff call?",
+            options:["To upsell additional features","To confirm the customer's desired outcome and set a plan to reach it","To collect payment information","To close the support ticket queue"],
+            correct:1, explain:"Kickoff is about aligning on outcomes and a path forward — not a sales pitch and not a feature tour."}
+        },
+        {id:"t2m1u2", title:"Time to Value (TTV)",
+          body:`<p><strong>Time to Value</strong> is how long it takes a new customer to experience the outcome they bought the product for — not just to finish setup, but to feel the product is actually working for them. A shorter TTV strongly correlates with higher renewal rates, because customers who see value fast are far less likely to churn before their first renewal.</p>
+          <p>CSMs reduce TTV by removing friction: pre-built templates instead of blank slates, a clear "first win" defined in week one, and removing unnecessary steps between sign-up and first use. TTV is one of the first metrics a CSM should learn to track and influence, because it's a leading indicator they can directly act on, unlike lagging metrics like churn.</p>`,
+          example:`A CRM tool's TTV might be measured as "days until the customer's team has logged their first 10 deals." If that historically takes 45 days, a CSM might introduce a guided data-import session in week one to cut it to 10 days.`,
+          quiz:{q:"Why do CSMs care about reducing Time to Value?",
+            options:["It reduces the price of the contract","It's required by law in SaaS contracts","Faster value realization is strongly linked to higher renewal rates","It increases the number of support tickets"],
+            correct:2, explain:"TTV is a leading indicator — get it right and renewal and expansion tend to follow."}
+        }
+      ]
+    },
+    { id:"t2m2", title:"Driving Adoption", summary:"Getting customers to actually use what they bought.",
+      units:[
+        {id:"t2m2u1", title:"Feature Adoption Tactics",
+          body:`<p>Buying a product and using it well are two different things — and the gap between them is where most CSM work happens. <strong>Adoption</strong> means customers are actively using the features tied to their desired outcome, not just logging in.</p>
+          <p>Common tactics: segmenting "power users" vs. "ghost users" by usage data and tailoring outreach to each; running short, focused training sessions instead of one giant overview; and using in-app guidance or digital nudges for scale (especially in tech-touch segments where 1:1 calls aren't feasible for every account).</p>
+          <p>A useful habit: always tie a feature back to the outcome the customer cares about. "Use this filter" lands worse than "this filter is how you get the 30%-faster reporting you told us mattered."</p>`,
+          example:`Usage data shows a customer's marketing team uses the platform daily but their sales team has near-zero logins. The CSM runs a 20-minute targeted session for the sales team showing exactly the 3 workflows relevant to them, rather than a generic platform overview.`,
+          quiz:{q:"What's the most effective way to frame a feature recommendation to a customer?",
+            options:["List every feature available in the product","Tie the specific feature to the outcome the customer already said they care about","Recommend the most recently launched feature","Avoid mentioning features at all"],
+            correct:1, explain:"Outcome-linked recommendations land far better than generic feature tours."}
+        },
+        {id:"t2m2u2", title:"Proving Value & ROI",
+          body:`<p>Customers (and the people who approve their budget) need to see, in concrete terms, that the product is worth what they're paying. This is where a CSM builds a simple <strong>value narrative</strong>: a before/after comparison tied to numbers the customer's own leadership cares about — time saved, revenue generated, costs avoided, risk reduced.</p>
+          <p>This isn't a one-time event. The strongest CSMs track value continuously (often inside a success plan or QBR deck) so that by renewal time, there's no scramble to "prove" anything — the proof has been building all along.</p>`,
+          example:`"Before using the platform, your team spent ~6 hours a week on manual reporting. Usage data over the last quarter shows that's down to 1.5 hours — a savings of roughly 18 hours a month, or about $1,800 in team time at your stated hourly rate."`,
+          quiz:{q:"When should a CSM start building the ROI story for a customer?",
+            options:["Only right before the renewal date","Continuously, starting early in the relationship","Only if the customer asks for it","Only for enterprise accounts"],
+            correct:1, explain:"Building the value narrative continuously avoids a last-minute scramble and makes renewal conversations far easier."}
+        }
+      ]
+    },
+    { id:"t2m3", title:"Renewals", summary:"Forecasting and protecting the recurring revenue you're responsible for.",
+      units:[
+        {id:"t2m3u1", title:"The Renewal Process & Forecasting",
+          body:`<p>A renewal is rarely a single event — it's the result of everything that happened in the months before it. Most CSMs start the formal renewal conversation 60–120 days before the contract end date, depending on deal size and complexity (enterprise deals need more runway than SMB).</p>
+          <p>CSMs are usually asked to <strong>forecast</strong> renewals — categorizing each account (often as Commit / Likely / At Risk) so leadership can predict revenue and intervene early on at-risk accounts. Forecasting accuracy is itself a metric CSMs get measured on; chronically over-optimistic forecasts erode trust with leadership.</p>`,
+          example:`A CSM flags a $120K account as "At Risk" 90 days before renewal because the champion left the company and usage has dropped 40% — giving leadership time to get an executive involved, rather than finding out the week the contract lapses.`,
+          quiz:{q:"Why does renewal forecast accuracy matter for a CSM?",
+            options:["It determines the customer's invoice amount","It affects how much leadership trusts the CSM's judgment and ability to plan revenue and intervention","It's only relevant to the finance team","It has no real impact on the CSM's role"],
+            correct:1, explain:"Accurate, honest forecasting is one of the clearest signals of CSM maturity to leadership."}
+        },
+        {id:"t2m3u2", title:"Spotting Risk Before It's Too Late",
+          body:`<p>Churn almost never happens out of nowhere — there are usually warning signs weeks or months earlier. Common red flags: a drop in product usage, a champion leaving the company, missed or declined check-in calls, support tickets turning negative in tone, or a customer suddenly going quiet on a previously responsive thread.</p>
+          <p>The skill here is pattern recognition combined with courage — flagging a risk to your manager or to Sales early, even when you're not 100% sure, is almost always better than waiting for certainty. By the time churn is "certain," it's often too late to save.</p>`,
+          example:`A previously engaged customer stops responding to scheduling requests for two consecutive check-ins and usage drops 25% in a month. Rather than waiting for a third silent month, the CSM escalates internally and tries a different contact at the account.`,
+          quiz:{q:"What is usually true about accounts that end up churning?",
+            options:["They give no warning signs at all","Warning signs are typically visible weeks or months before the churn happens","They always have high product usage right up until cancellation","They are always small accounts"],
+            correct:1, explain:"Churn is rarely sudden — the job of a CSM is to read the early signals and act on them."}
+        }
+      ]
+    },
+    { id:"t2m4", title:"Expansion & Advocacy", summary:"Growing accounts and turning happy customers into your best marketing asset.",
+      units:[
+        {id:"t2m4u1", title:"Upsell & Cross-Sell Motions",
+          body:`<p><strong>Upsell</strong> means a customer buys more of what they already have (more seats, a higher usage tier). <strong>Cross-sell</strong> means they buy a different product or module entirely. Both are forms of <strong>expansion revenue</strong>, which is often the cheapest revenue a company can generate — it's far less expensive to grow an existing happy customer than to acquire a new one.</p>
+          <p>A CSM's role in expansion is usually to <strong>identify the moment</strong> (a team is clearly outgrowing their current tier, or repeatedly asking about a feature that lives in a different product) and hand off a warm, well-documented opportunity to Sales or Account Management, rather than running the commercial negotiation themselves.</p>`,
+          example:`A CSM notices a customer has been at 95%+ of their seat limit for two months and keeps requesting to add "just one more user" manually. That's a clear, low-friction upsell signal to pass to the account team.`,
+          quiz:{q:"What is the difference between upsell and cross-sell?",
+            options:["Upsell is for new customers only; cross-sell is for existing customers only","Upsell means buying more of the existing product; cross-sell means buying a different product or module","They are the same thing","Cross-sell only applies to enterprise accounts"],
+            correct:1, explain:"Upsell = more of the same; cross-sell = something additional/different."}
+        },
+        {id:"t2m4u2", title:"Turning Customers Into Advocates",
+          body:`<p>A happy customer is an asset beyond their own contract. <strong>Advocacy</strong> includes giving a reference call to a prospect, agreeing to a case study, leaving a public review, or simply renewing without friction and expanding their use over time.</p>
+          <p>CSMs typically spot advocacy candidates through sentiment signals — a high <strong>NPS</strong> score, especially a "Promoter" (9–10), or an enthusiastic comment in a QBR — and then make a specific, easy ask, rather than a vague one. "Would you be open to a 15-minute reference call with a prospect in a similar industry?" works far better than "let us know if you'd ever want to help promote us."</p>`,
+          example:`A customer gives a 10/10 NPS score and writes "this literally saved my team 10 hours a week." The CSM follows up within a week with a specific ask: "Would you be open to a short case study? It would take about 20 minutes of your time."`,
+          quiz:{q:"What's the best practice when asking a happy customer for advocacy?",
+            options:["Wait for them to offer on their own","Make a vague, general request for help promoting the product","Make a specific, low-effort, well-timed ask tied to their expressed enthusiasm","Only ask once a year regardless of sentiment"],
+            correct:2, explain:"Specific, timely, low-friction asks convert far better than vague or poorly timed ones."}
+        }
+      ]
+    }
+  ]
+},
+{
+  id:"t3", stamp:"%", title:"Metrics That Matter",
+  blurb:"The financial, sentiment, and health metrics every CSM is expected to know cold.",
+  modules:[
+    { id:"t3m1", title:"Financial Health Metrics", summary:"The revenue language Sales, Finance, and leadership speak.",
+      units:[
+        {id:"t3m1u1", title:"ARR, MRR & How Revenue Is Measured",
+          body:`<p><strong>MRR (Monthly Recurring Revenue)</strong> and <strong>ARR (Annual Recurring Revenue)</strong> are the predictable, subscription-based revenue a company can count on — as opposed to one-time fees. ARR is simply MRR × 12 (or the annualized value of an annual contract).</p>
+          <p>This matters to a CSM because your book of business is usually described in ARR terms ("you own $2M of ARR across 60 accounts"), and your impact — retained, expanded, or lost revenue — is measured the same way. Learning to think in ARR is one of the fastest ways to sound credible in interviews and in the job itself.</p>`,
+          example:`A customer pays $1,000/month. Their MRR is $1,000 and their ARR is $12,000. If they upgrade to $1,500/month mid-year, that's $6,000 in new "expansion ARR" for the rest of that contract term.`,
+          quiz:{q:"If a customer pays $2,000/month, what is their ARR?",
+            options:["$2,000","$12,000","$24,000","$200,000"],
+            correct:2, explain:"ARR = MRR × 12, so $2,000 × 12 = $24,000."}
+        },
+        {id:"t3m1u2", title:"NRR vs. GRR",
+          body:`<p><strong>GRR (Gross Revenue Retention)</strong> measures how much existing revenue you kept, ignoring any expansion — it can never exceed 100%. It answers: "of the revenue we had, how much did we NOT lose to churn or downgrades?"</p>
+          <p><strong>NRR (Net Revenue Retention)</strong> includes expansion, so it can exceed 100%. It answers: "of the revenue we had a year ago, how much do we have now, including upsells, minus churn and downgrades?" NRR above 100% means existing customers are growing faster than they're shrinking — one of the single most-watched metrics in SaaS, and one CSMs directly influence.</p>`,
+          example:`A company starts the year with $1M in ARR. Over the year it loses $100K to churn, loses $50K to downgrades, and gains $200K from expansion. GRR = ($1M - $100K - $50K)/$1M = 85%. NRR = ($1M - $100K - $50K + $200K)/$1M = 105%.`,
+          quiz:{q:"Which statement about NRR and GRR is correct?",
+            options:["GRR can exceed 100% but NRR cannot","NRR can exceed 100% because it includes expansion; GRR cannot exceed 100%","They measure exactly the same thing","NRR is only used for SMB customers"],
+            correct:1, explain:"GRR excludes expansion and is capped at 100%. NRR includes expansion and can go above 100%."}
+        }
+      ]
+    },
+    { id:"t3m2", title:"Customer Sentiment Metrics", summary:"How customers feel — measured systematically, not just by gut feel.",
+      units:[
+        {id:"t3m2u1", title:"NPS (Net Promoter Score)",
+          body:`<p>NPS asks one question: "On a scale of 0–10, how likely are you to recommend us to a friend or colleague?" Respondents are grouped as <strong>Detractors</strong> (0–6), <strong>Passives</strong> (7–8), and <strong>Promoters</strong> (9–10). NPS = % Promoters − % Detractors, giving a score from -100 to 100.</p>
+          <p>NPS is a relationship-level metric — it reflects overall loyalty, not satisfaction with any single interaction. CSMs use it to spot accounts that need attention (Detractors) and accounts ready for advocacy asks (Promoters), and to track sentiment trends over time across their whole book.</p>`,
+          example:`Out of 100 survey responses: 50 are Promoters, 30 are Passives, 20 are Detractors. NPS = 50% − 20% = 30. A CSM would prioritize outreach to the 20 Detractors and consider reference/case-study asks to top Promoters.`,
+          quiz:{q:"A respondent scores a company 7/10 on the NPS survey. How are they classified?",
+            options:["Promoter","Detractor","Passive","Not counted"],
+            correct:2, explain:"7–8 is the Passive range — satisfied but not enthusiastic enough to actively promote."}
+        },
+        {id:"t3m2u2", title:"CSAT vs. CES",
+          body:`<p><strong>CSAT (Customer Satisfaction Score)</strong> measures satisfaction with a specific interaction — "how satisfied were you with this support ticket / onboarding call?" — usually on a 1–5 scale. It's transactional, not relationship-wide, which is why Customer Care professionals usually already know it well.</p>
+          <p><strong>CES (Customer Effort Score)</strong> asks how much effort something took — "how easy was it to get your issue resolved?" Low effort correlates strongly with loyalty; even a positive outcome that took a lot of effort tends to hurt retention. CSMs often pair CSAT (how did it feel) with CES (how hard was it) to get a fuller picture of a single touchpoint.</p>`,
+          example:`After a support interaction, a customer rates CSAT 5/5 ("great, my issue got fixed") but CES 2/5 ("it took 4 transfers to get there"). Despite the happy CSAT score, the high-effort experience is itself a retention risk worth addressing.`,
+          quiz:{q:"What does Customer Effort Score (CES) specifically measure?",
+            options:["Overall loyalty to the brand","How much effort it took to get something done","Annual recurring revenue","Whether the customer would recommend the company"],
+            correct:1, explain:"CES is about friction/effort, distinct from satisfaction (CSAT) or loyalty (NPS)."}
+        }
+      ]
+    },
+    { id:"t3m3", title:"Customer Health Scoring", summary:"Turning many signals into one number you can act on.",
+      units:[
+        {id:"t3m3u1", title:"Building a Health Score",
+          body:`<p>A <strong>Customer Health Score</strong> combines multiple signals into a single rating — usually shown as Red / Yellow / Green or a 0–100 number — so a CSM can prioritize attention across a large book of business without reading every account in detail.</p>
+          <p>Common inputs: product usage/adoption trends, support ticket volume and sentiment, NPS/CSAT results, relationship strength (do you have an engaged champion?), and commercial signals (payment issues, contract size relative to usage). A good health score weights these based on what's actually predictive of churn at that company — which is itself something CS Ops teams refine over time using historical data.</p>`,
+          example:`An account with declining usage (-30% this month), a recent NPS score of 3, and a champion who hasn't responded in 3 weeks would likely score Red, even if their support tickets are all resolved — usage and engagement are leading indicators that outweigh a quiet ticket queue.`,
+          quiz:{q:"What is the main purpose of a customer health score?",
+            options:["To calculate invoice amounts","To combine multiple signals into one prioritization tool for CSMs managing many accounts","To replace the need for any customer communication","To set the price of a renewal"],
+            correct:1, explain:"A health score exists to help a CSM triage attention across a portfolio, not to replace judgment or conversation."}
+        },
+        {id:"t3m3u2", title:"Leading vs. Lagging Indicators",
+          body:`<p>A <strong>lagging indicator</strong> tells you what already happened — churn, a completed renewal, last quarter's NRR. It's useful for reporting but too late to act on for that specific outcome. A <strong>leading indicator</strong> predicts what's likely to happen — declining usage, a missed check-in, a drop in NPS — and gives you time to intervene.</p>
+          <p>New CSMs often over-focus on lagging metrics because they're easier to report on ("we lost the account"). Strong CSMs build the habit of watching leading indicators weekly, because that's where they actually have the power to change the outcome.</p>`,
+          example:`Churn rate is a lagging indicator — by the time it's measured, the customer is already gone. Weekly active usage trending downward is a leading indicator on the same customer, visible months earlier, while there's still time to intervene.`,
+          quiz:{q:"Why should a CSM pay close attention to leading indicators?",
+            options:["They are required for invoicing","They predict outcomes early enough to allow intervention","They are easier to ignore","They only matter to the finance team"],
+            correct:1, explain:"Leading indicators give a window of time to act, unlike lagging indicators which only confirm what already happened."}
+        }
+      ]
+    }
+  ]
+},
+{
+  id:"t4", stamp:"⚙", title:"Tools & Tech Stack",
+  blurb:"The platforms CSMs actually use day to day — and how they connect to skills you may already have.",
+  modules:[
+    { id:"t4m1", title:"Core CS Platforms", summary:"Purpose-built software for managing health scores, playbooks, and customer data at scale.",
+      units:[
+        {id:"t4m1u1", title:"Gainsight, Totango, ChurnZero, Vitally & Catalyst",
+          body:`<p>These are dedicated <strong>Customer Success Platforms (CSPs)</strong> — software built specifically for the CS function, distinct from a general CRM. They typically combine: a 360° customer view (usage data, support history, contacts, contract info in one place), automated health scoring, playbook automation (e.g., auto-trigger a task when usage drops), and reporting on NRR/churn across a whole book of business.</p>
+          <p><strong>Gainsight</strong> is the long-standing market leader, especially at larger enterprises. <strong>Totango</strong> and <strong>ChurnZero</strong> are common alternatives, often used by mid-market-focused teams. <strong>Vitally</strong> and <strong>Catalyst</strong> are newer, often favored by leaner or product-led growth companies for being faster to set up. You don't need deep expertise in any one of these for an interview — knowing what category they belong to and what problem they solve is what matters most early on.</p>`,
+          example:`In Gainsight, a CSM might see a single "Customer 360" page showing the account's health score, recent usage trend, last 3 support tickets, contract renewal date, and key contacts — instead of checking five different systems.`,
+          quiz:{q:"What is the main purpose of a dedicated Customer Success Platform like Gainsight or Totango?",
+            options:["Processing payroll","Centralizing customer health, usage, and account data to help CSMs prioritize and act","Managing internal company email","Tracking employee vacation days"],
+            correct:1, explain:"CS platforms exist to give CSMs a unified, prioritized view of their accounts rather than scattered data sources."}
+        },
+        {id:"t4m1u2", title:"CRM Basics: Salesforce & HubSpot",
+          body:`<p>A <strong>CRM (Customer Relationship Management)</strong> system is the system of record for the customer relationship — contacts, deal/contract history, communication logs. <strong>Salesforce</strong> is the dominant CRM at larger and enterprise companies; <strong>HubSpot</strong> is extremely common at small-to-mid-size and marketing-led companies.</p>
+          <p>As a CSM, you typically don't run the CRM the way a salesperson does — but you live inside it to log notes, update renewal forecasts, and check what Sales promised the customer during the sales cycle (a frequent source of mismatched expectations if a CSM doesn't check). Many CS platforms (like Gainsight) integrate directly with the CRM rather than replacing it.</p>`,
+          example:`Before a kickoff call, a CSM checks the Salesforce opportunity notes from the sales cycle and discovers the AE promised a custom report the standard onboarding plan doesn't normally include — adjusting the plan before the customer even has to ask.`,
+          quiz:{q:"What is the relationship between a CRM and a Customer Success Platform?",
+            options:["They are the exact same type of tool with different names","A CRM is the system of record for the relationship; a CS platform often layers health scoring and playbooks on top, frequently integrating with the CRM","CS platforms replace the need for a CRM entirely","CRMs are only used by Support teams"],
+            correct:1, explain:"They're complementary — many CS platforms pull data from and sync back into the CRM rather than competing with it."}
+        }
+      ]
+    },
+    { id:"t4m2", title:"Support & Communication Tools", summary:"The tools you may already know, seen through a CS lens.",
+      units:[
+        {id:"t4m2u1", title:"From Zendesk/Intercom to CS Workflows",
+          body:`<p>If you've worked in Customer Care, you likely already know <strong>Zendesk</strong>, <strong>Intercom</strong>, or a similar help-desk tool — this is a real strength to highlight, not something to downplay. CSMs use these tools differently than agents do: less about closing individual tickets, more about scanning patterns (is this account's ticket volume or sentiment trending in a bad direction?) and making sure escalations from VIP or at-risk accounts get the right urgency.</p>
+          <p><strong>Intercom</strong> in particular is also used for proactive, automated messaging — in-app nudges, onboarding checklists — which overlaps with tech-touch CS work for large customer segments where a 1:1 call isn't realistic.</p>`,
+          example:`A CSM doesn't personally answer every ticket from a key account, but sets up a Zendesk view filtered to that account, and gets notified if sentiment in any ticket turns negative — treating the support queue as an early-warning signal, not just a queue to clear.`,
+          quiz:{q:"How does a CSM typically use a help-desk tool differently than a Support agent?",
+            options:["CSMs ignore support tools entirely","CSMs use it to spot account-level patterns and escalation risk rather than resolving every individual ticket","CSMs only use it to close tickets faster than agents","There is no difference in usage"],
+            correct:1, explain:"A CSM's lens on a support tool is pattern and risk detection across an account, not individual ticket throughput."}
+        },
+        {id:"t4m2u2", title:"Call Intelligence & Dashboards",
+          body:`<p>Tools like <strong>Gong</strong> or <strong>Chorus</strong> record and analyze sales and CS calls — surfacing talk-time ratios, sentiment, and competitor/risk mentions, which can flag a churn risk a CSM might otherwise miss in a long call. They're increasingly used in CS, not just Sales.</p>
+          <p><strong>Looker</strong>, <strong>Tableau</strong>, and similar BI (business intelligence) tools are used to build dashboards — for example, a portfolio-wide view of health scores, NRR trends, or renewal pipeline. A CSM doesn't usually build these dashboards from scratch, but reading and acting on them is a core, expected skill.</p>`,
+          example:`A Gong analysis flags that the phrase "we're evaluating other options" appeared in a recent call. Even though the CSM was on the call, the flag prompts a same-day internal discussion that might have otherwise waited until the next scheduled check-in.`,
+          quiz:{q:"What do tools like Looker or Tableau primarily provide to a CSM?",
+            options:["Automated customer onboarding emails","Visual dashboards and reporting on metrics like health scores and NRR","Direct customer chat support","Contract e-signature capability"],
+            correct:1, explain:"These are BI/dashboarding tools used to visualize and report on CS metrics, not to communicate directly with customers."}
+        }
+      ]
+    },
+    { id:"t4m3", title:"AI in Customer Success", summary:"How AI is changing — not replacing — the CSM role.",
+      units:[
+        {id:"t4m3u1", title:"How AI Assists CSMs Today",
+          body:`<p>AI hasn't replaced the CSM role — it's mostly removed the busywork around it. Common current uses: automatically summarizing a customer call so the CSM doesn't have to write notes manually; flagging sentiment shifts across emails, tickets, and calls faster than a human scanning manually could; drafting a first pass at a QBR deck or renewal email for the CSM to personalize; and predicting churn risk by finding patterns across usage data that aren't obvious to a human eye.</p>
+          <p>For someone job-hunting, it's worth being able to speak to this honestly: AI raises the bar on what a CSM is expected to do with their saved time — more strategic account planning, less manual data-pulling — rather than reducing headcount in well-run CS teams (though that varies by company).</p>`,
+          example:`An AI tool flags that a customer's tone has shifted from positive to frustrated across the last 3 support tickets and 2 emails — something a CSM managing 60 accounts might not catch by reading each one individually — letting the CSM intervene the same week.`,
+          quiz:{q:"What is the most accurate description of AI's current role in Customer Success?",
+            options:["It has fully replaced human CSMs at most companies","It mainly automates repetitive tasks and surfaces signals, freeing CSMs for higher-value strategic work","It only matters for engineering teams, not CS","It is not used in Customer Success at all"],
+            correct:1, explain:"AI is largely an efficiency and signal-detection layer today — the strategic, relationship-driven parts of the role remain human-led."}
+        }
+      ]
+    }
+  ]
+},
+{
+  id:"t5", stamp:"▦", title:"Playbooks & Frameworks",
+  blurb:"The repeatable structures CSMs use so good outcomes don't depend on luck.",
+  modules:[
+    { id:"t5m1", title:"Mapping the Customer", summary:"Visualizing the path and putting a shared plan in writing.",
+      units:[
+        {id:"t5m1u1", title:"The Customer Journey Map",
+          body:`<p>A <strong>Customer Journey Map</strong> lays out every stage a customer moves through — typically Onboarding → Adoption → Value Realization → Renewal → Expansion/Advocacy — along with what the customer needs, what could go wrong, and who owns what at each stage.</p>
+          <p>It's useful for two reasons: it gives a new CSM (or a new hire in an interview!) a shared vocabulary for "where" an account is, and it helps a team spot which stage most often causes churn, so they can fix the actual weak point rather than guessing.</p>`,
+          example:`A team reviewing churned accounts notices most of them churned within 90 days, all citing "never really got set up properly." That points squarely at the Onboarding stage of the journey map as the place to invest, not at pricing or product features.`,
+          quiz:{q:"What is one key benefit of a customer journey map?",
+            options:["It replaces the need for a CRM","It helps identify which lifecycle stage most often causes churn so teams can fix the right problem","It is only used during the sales process","It eliminates the need for onboarding"],
+            correct:1, explain:"Journey maps give visibility into where in the lifecycle problems actually originate."}
+        },
+        {id:"t5m1u2", title:"Success Plans & Mutual Action Plans",
+          body:`<p>A <strong>Success Plan</strong> (sometimes called a Mutual Action Plan, or MAP) is a written, shared document between the CSM and the customer that lists the customer's specific goals, the milestones to reach them, who's responsible for each step, and target dates. It turns "we'll figure it out together" into something concrete both sides can be held to.</p>
+          <p>Success plans are especially valuable in two moments: onboarding (so expectations are explicit from day one) and renewal time (a completed success plan is some of the strongest possible evidence of delivered value).</p>`,
+          example:`A success plan for a customer might list: "Goal: reduce average response time to under 2 hours by Q3. Milestone 1: complete team training (CSM + customer admin, by week 2). Milestone 2: enable auto-routing (customer IT, by week 4). Milestone 3: hit target response time (joint review, week 12)."`,
+          quiz:{q:"What is the main purpose of a Mutual Action Plan / Success Plan?",
+            options:["To document only the vendor's responsibilities","To create a shared, concrete plan with milestones and owners that both customer and CSM are accountable to","To replace the contract","To track support ticket history only"],
+            correct:1, explain:"A success plan's power comes from being mutual — both sides have visible, agreed-upon accountability."}
+        }
+      ]
+    },
+    { id:"t5m2", title:"Business Reviews", summary:"Structured conversations with the people who hold the budget.",
+      units:[
+        {id:"t5m2u1", title:"QBR vs. EBR",
+          body:`<p>A <strong>QBR (Quarterly Business Review)</strong> is a recurring meeting — typically every quarter for important accounts — reviewing progress against goals, usage trends, and what's planned next. An <strong>EBR (Executive Business Review)</strong> is similar in content but specifically pitched at senior leadership/executives on the customer side, focusing more on strategic outcomes and ROI than day-to-day usage detail.</p>
+          <p>Not every account gets a QBR — lower-touch/SMB segments often get a lighter, sometimes automated version, while strategic enterprise accounts might get both a QBR with day-to-day users and a separate EBR with the executive sponsor.</p>`,
+          example:`A QBR with the day-to-day admin team might review feature adoption stats and open support tickets in detail. The EBR with the VP sponsor, scheduled separately, instead leads with "here's the $200K in time savings this quarter, and here's the plan for next quarter's expansion."`,
+          quiz:{q:"What typically distinguishes an EBR from a standard QBR?",
+            options:["EBRs happen weekly, QBRs happen yearly","EBRs are aimed at senior executives and focus on strategic ROI rather than day-to-day usage detail","QBRs are only for new customers","There is no real difference"],
+            correct:1, explain:"The audience and altitude of the conversation is the key difference — EBRs go up a level to strategic, executive-level outcomes."}
+        },
+        {id:"t5m2u2", title:"Stakeholder Mapping & Finding Your Champion",
+          body:`<p>A <strong>champion</strong> is the person inside the customer's organization who actively advocates for your product internally — even when you're not in the room. A <strong>stakeholder map</strong> identifies everyone relevant to the account: the champion, the economic buyer (who controls budget), end users, and sometimes a detractor or skeptic who needs to be won over or managed.</p>
+          <p>Relying on a single champion is risky — if they leave the company (a top cause of unexpected churn), the relationship can collapse overnight. Strong CSMs deliberately build relationships with at least 2–3 people at each important account.</p>`,
+          example:`A CSM's main champion announces they're leaving the company. Because the CSM had also built a relationship with the team lead and the IT admin during onboarding, the account doesn't go cold — there are already two other people who understand the value delivered.`,
+          quiz:{q:"Why is it risky to rely on a single champion at an account?",
+            options:["Champions never have real influence","If that person leaves the company, the relationship and institutional knowledge can disappear with them","Champions always demand discounts","It's not actually risky"],
+            correct:1, explain:"Champion turnover is a well-known churn trigger — multi-threading relationships is a direct mitigation."}
+        }
+      ]
+    },
+    { id:"t5m3", title:"Managing Risk", summary:"What to do when an account starts to wobble.",
+      units:[
+        {id:"t5m3u1", title:"Red/Yellow/Green Flags & Escalation",
+          body:`<p>Most teams use a simple <strong>Red/Yellow/Green</strong> flagging system tied to the health score: Green means healthy and on track, Yellow means an emerging concern worth monitoring or light intervention, and Red means active risk requiring an escalation — often pulling in a manager, an executive sponsor on your side, or a cross-functional team.</p>
+          <p>A clear <strong>escalation path</strong> (who gets looped in, at what stage, doing what) matters because it prevents two failure modes: a CSM sitting on a known risk too long out of optimism, or every minor issue getting blown into a five-person fire drill.</p>`,
+          example:`A Yellow flag (usage down 15%, no other negative signals) might just mean the CSM schedules an earlier-than-usual check-in. A Red flag (champion gone, usage down 50%, contract renewal in 30 days) triggers a same-week internal escalation meeting with the CSM's manager and possibly a sales leader.`,
+          quiz:{q:"What is the main purpose of a defined escalation path?",
+            options:["To make every issue feel urgent","To ensure the right level of response and the right people are involved at the right stage of risk","To remove the CSM from difficult conversations entirely","To automatically cancel at-risk contracts"],
+            correct:1, explain:"A good escalation path calibrates response to actual severity, avoiding both neglect and overreaction."}
+        },
+        {id:"t5m3u2", title:"Anatomy of a Churn-Save Playbook",
+          body:`<p>A <strong>churn-save playbook</strong> is a pre-built plan for what to do when an account is clearly at risk, so a CSM isn't improvising from scratch under pressure. A typical structure: diagnose the real reason (lost champion? never got value? cheaper competitor? budget cuts?), bring in the right help (manager, exec sponsor, sometimes Product if it's a feature gap), make a concrete offer or plan addressing the actual cause, and set a tight follow-up cadence until the account stabilizes.</p>
+          <p>The most common mistake is offering a generic discount without diagnosing the real cause first — if the issue was that the customer never adopted the product, a lower price doesn't fix that; it just delays the same problem.</p>`,
+          example:`An account is at risk not because of price, but because the original champion left and the new admin was never trained. The save play isn't a discount — it's a fast re-onboarding session with the new admin and a short success plan reset.`,
+          quiz:{q:"What's the most common mistake in churn-save attempts?",
+            options:["Diagnosing the real cause before acting","Offering a discount without first understanding the actual reason the account is at risk","Involving a manager too early","Following up too frequently"],
+            correct:1, explain:"A discount addresses price, but most churn isn't actually about price — skipping diagnosis often wastes the save attempt."}
+        }
+      ]
+    }
+  ]
+},
+{
+  id:"t6", stamp:"▣", title:"Real Companies, Real Patterns",
+  blurb:"How well-known companies structure Customer Success — general, publicly known patterns to reference in interviews.",
+  modules:[
+    { id:"t6m1", title:"How Different Business Models Do CS", summary:"CS looks different depending on deal size and how the product sells.",
+      units:[
+        {id:"t6m1u1", title:"Enterprise / High-Touch Patterns",
+          body:`<p>Large enterprise software vendors generally run a <strong>high-touch</strong> model for their biggest accounts: a named CSM (or a small pod) owns a handful of large accounts, runs regular EBRs with executives, and is judged heavily on NRR and renewal of large contracts. <strong>Salesforce</strong>, for instance, is widely known for tiered support/success offerings (commonly described in their materials as Standard, Premier, and Signature-style plans) that scale the level of proactive, dedicated attention with what a customer pays.</p>
+          <p>Major cloud providers like <strong>AWS</strong> and <strong>Microsoft Azure</strong> use a closely related role often called a <strong>Technical Account Manager (TAM)</strong> — a CSM-like function with a deeper technical/architecture focus, common in infrastructure and developer-facing products.</p>`,
+          example:`A TAM at a cloud provider might run a quarterly architecture review with a large customer's engineering team, focused on reliability and cost optimization — the same "proactive, outcome-driven" spirit as a QBR, adapted to a highly technical product.`,
+          quiz:{q:"What role is often used at large cloud/infrastructure companies as a CSM-equivalent with a technical focus?",
+            options:["Account Executive","Technical Account Manager (TAM)","Sales Development Representative","Customer Care Agent"],
+            correct:1, explain:"TAM is the common title for CSM-style ownership with deeper technical depth, typical at infrastructure/cloud vendors."}
+        },
+        {id:"t6m1u2", title:"PLG / Tech-Touch Patterns",
+          body:`<p>Companies with a <strong>Product-Led Growth (PLG)</strong> motion — where customers can sign up and start using the product with little or no sales involvement — typically run a <strong>tech-touch</strong> model for smaller accounts: automated onboarding emails, in-app guidance, and digital health scoring instead of 1:1 calls for every customer, reserving human CSMs for their larger or fastest-growing accounts.</p>
+          <p>Companies like <strong>HubSpot</strong>, <strong>Slack</strong>, and <strong>Asana</strong> are widely associated with this pattern: broad self-serve adoption at the smaller end, with dedicated CSMs and account teams stepping in once a customer's usage (seats, workspace activity) crosses a threshold that signals real expansion or retention stakes.</p>`,
+          example:`A small team might never speak to a human CSM at a PLG company — onboarding emails and in-app tooltips do the work. Once that same company grows to hundreds of seats and becomes a meaningful account, a dedicated CSM typically gets assigned.`,
+          quiz:{q:"In a PLG (Product-Led Growth) tech-touch model, what typically triggers a customer getting a dedicated, human CSM?",
+            options:["Every customer gets one from day one regardless of size","Crossing a usage/size threshold that signals meaningful expansion or retention stakes","Filing a support ticket","Never — PLG companies don't use CSMs at all"],
+            correct:1, explain:"Tech-touch segments scale via automation; human CSM time gets reserved for accounts where the stakes justify it."}
+        }
+      ]
+    },
+    { id:"t6m2", title:"Where the CS Category Came From", summary:"A bit of history that's genuinely useful in interviews.",
+      units:[
+        {id:"t6m2u1", title:"Gainsight & the Rise of CS Ops",
+          body:`<p>"Customer Success" as a formal job category grew up alongside the SaaS subscription business model in the 2010s — when revenue depended on renewals rather than one-time sales, companies needed a role focused on retention and expansion, not just the initial sale. <strong>Gainsight</strong> is widely credited as a pioneer of this category, building both the software and a lot of the playbooks (health scores, QBR templates, customer journey frameworks) that became industry-standard practice, and publishing influential, widely-read material on the discipline.</p>
+          <p>Knowing this history is genuinely useful in interviews — it signals you understand CS isn't just "support with a nicer name," but a function that exists because of a specific shift in how software companies make money.</p>`,
+          example:`A hiring manager asks "why does Customer Success exist as its own function?" A strong answer: "Because subscription revenue models mean a sale isn't really 'done' at signing — the company only keeps that revenue if the customer renews, so someone needs to own driving value continuously, not just closing the deal."`,
+          quiz:{q:"Why did Customer Success emerge as a distinct function alongside the rise of SaaS?",
+            options:["Because support tickets needed a new name","Because subscription revenue depends on ongoing renewals, requiring a role focused on continuous value and retention, not just the initial sale","Because marketing teams needed more headcount","Because it has nothing to do with the business model"],
+            correct:1, explain:"The shift to recurring revenue is the direct reason CS exists as its own discipline."}
+        },
+        {id:"t6m2u2", title:"What These Patterns Mean for Your Job Search",
+          body:`<p>Knowing a company's general CS model helps you tailor both your application and your interview answers. If you're applying to an enterprise-focused company, expect questions about handling a small number of large, complex, relationship-heavy accounts and running executive conversations. If you're applying to a PLG company, expect questions about scaling impact across many accounts using data and automation rather than 1:1 time.</p>
+          <p>A practical tip: before any interview, check whether the company's pricing page has multiple tiers (a sign of a high-touch/low-touch split) and look at job postings for "Strategic CSM" vs. "CSM" vs. "Digital/Scaled CSM" — the titles themselves tell you a lot about how that company segments its CS motion.</p>`,
+          example:`Applying for a "Scaled CSM" role at a fast-growing PLG company, a candidate prepares an answer about using usage data and automated outreach to manage hundreds of accounts — rather than a story about one deep, white-glove enterprise relationship, which wouldn't be the right fit for that motion.`,
+          quiz:{q:"What's a practical way to research a target company's CS model before an interview?",
+            options:["It's impossible to research this in advance","Check their pricing tiers and compare job titles like 'Strategic CSM' vs 'Scaled/Digital CSM' to infer high-touch vs tech-touch motions","Only ask the recruiter and take their answer at face value","Assume every company runs the exact same model"],
+            correct:1, explain:"Pricing structure and CSM job-title variants are public, practical signals of how a company segments its CS approach."}
+        }
+      ]
+    }
+  ]
+},
+{
+  id:"t7", stamp:"➤", title:"Career Toolkit: Care → CSM",
+  blurb:"Turning your Customer Care background into a CSM resume, interview answers, and a strong first 90 days.",
+  modules:[
+    { id:"t7m1", title:"Translating Your Experience", summary:"Same facts, CSM-relevant framing.",
+      units:[
+        {id:"t7m1u1", title:"Reframing Care Language Into CSM Language",
+          body:`<p>Hiring managers for CSM roles aren't looking for someone who's never touched a customer interaction — they're looking for someone who can show <strong>proactive ownership and business impact</strong>, even from a Care background. The fix is usually framing, not fabrication: describe what you actually did, but in terms of outcomes and initiative rather than volume and speed.</p>
+          <p>A simple pattern: instead of "[task] [volume/speed]," try "[outcome you drove] by [what you actually did], measured by [a number if you have one]."</p>`,
+          example:`Weak: "Handled 50+ support tickets daily." Stronger: "Identified a recurring root-cause issue affecting multiple accounts and partnered with Product to fix it, reducing related ticket volume by 20% the following month." Same person, same job — different framing, far more CSM-relevant.`,
+          quiz:{q:"What's the key difference between weak and strong framing of Customer Care experience for a CSM resume?",
+            options:["Strong framing always includes false information","Strong framing emphasizes outcomes and proactive initiative rather than just volume or speed","Weak framing is always more honest","There's no meaningful difference — framing doesn't matter"],
+            correct:1, explain:"Honest framing around outcomes and initiative is the goal — not inflating numbers, but surfacing the parts of the story that are CSM-relevant."}
+        },
+        {id:"t7m1u2", title:"Building Your Proof Points",
+          body:`<p>Before applying, spend an hour pulling together 3–5 concrete "proof points" from your current role — moments where you influenced a customer outcome, even informally. Did you ever notice a pattern across customers and flag it? Save a frustrated customer from escalating further? Train a new teammate? Suggest a process improvement that got adopted?</p>
+          <p>These become the backbone of both your resume bullets and your interview stories. If you genuinely don't have metrics (many Care roles don't expose individual reps to account-level data), it's fine to estimate reasonably and say so — "roughly," "an estimated" — rather than inventing precision you don't have.</p>`,
+          example:`A Care agent realizes that across their last 6 months, a specific onboarding confusion came up in maybe 1 in 4 calls with new customers. They flag it to their manager, who feeds it to the onboarding team. That's a genuine proactive, cross-functional proof point — even without an exact percentage.`,
+          quiz:{q:"What should you do if you don't have exact metrics for a proof point?",
+            options:["Invent a precise number to sound credible","Skip the story entirely","Use a reasonable, honestly-labeled estimate (e.g. 'roughly,' 'an estimated') rather than fabricating false precision","Only use stories that have spreadsheet-level data"],
+            correct:2, explain:"Honest estimation beats both fabrication and omission — interviewers generally respect appropriately-hedged estimates."}
+        }
+      ]
+    },
+    { id:"t7m2", title:"The Interview", summary:"What's actually being asked, and how to answer it.",
+      units:[
+        {id:"t7m2u1", title:"Common CSM Interview Questions",
+          body:`<p>A few questions show up constantly in CSM interviews, especially for candidates transitioning from Care: "Tell me about a time you turned around an unhappy customer" (they want proactive problem-solving, not just de-escalation), "How would you prioritize 50 accounts with limited time?" (they want to hear about health scores/data-driven triage, not "I'd just work harder"), and "What metrics would you watch in your first 30 days?" (they want to see you already think in terms of usage data and renewal risk, not just ticket counts).</p>
+          <p>A good general strategy: whenever possible, connect your answer back to an <strong>outcome for the business</strong> (retention, expansion, time saved) — not just "the customer was happy," which is necessary but not sufficient for a CSM-level answer.</p>`,
+          example:`Asked "how would you prioritize 50 accounts," a strong answer references segmenting by a simple health signal (recent usage trend + contract size + time to renewal) rather than "I'd just check in with everyone equally" — showing data-informed triage thinking.`,
+          quiz:{q:"What distinguishes a strong CSM-level answer from a merely adequate one in an interview?",
+            options:["Mentioning the customer was happy is always sufficient on its own","Connecting the action taken to a business outcome like retention or expansion, beyond just customer happiness","Using the most technical jargon possible","Avoiding any mention of metrics"],
+            correct:1, explain:"CSM interviews are listening for business-outcome thinking, not just good customer service instincts (which are assumed as a baseline)."}
+        },
+        {id:"t7m2u2", title:"Using STAR for Behavioral Questions",
+          body:`<p><strong>STAR</strong> (Situation, Task, Action, Result) is a simple structure for answering "tell me about a time..." questions clearly instead of rambling. <strong>Situation</strong>: brief context. <strong>Task</strong>: what you specifically needed to do. <strong>Action</strong>: what you actually did (this should be the longest part). <strong>Result</strong>: the outcome, ideally with some measure of impact, even an estimated one.</p>
+          <p>The most common failure mode isn't lacking good stories — it's rambling through the Situation for two minutes and rushing the Result. Practice trimming Situation/Task to a sentence or two each so Action and Result get the airtime.</p>`,
+          example:`S: "A customer's usage dropped sharply after their main contact left." T: "I needed to figure out why and prevent churn." A: "I reached out to two other team members I'd built rapport with during onboarding, ran a quick refresher session, and looped in my manager since renewal was close." R: "Usage recovered within a month and the account renewed."`,
+          quiz:{q:"What is the most common mistake people make when using the STAR method?",
+            options:["Spending too much time on Action and Result","Spending too much time on Situation/Task and rushing through Action and Result","Including a measurable outcome","Keeping the answer too short overall"],
+            correct:1, explain:"Action and Result are what the interviewer is actually evaluating — over-explaining context at their expense is the classic pitfall."}
+        }
+      ]
+    },
+    { id:"t7m3", title:"Your First 90 Days", summary:"What to do once you've landed the role.",
+      units:[
+        {id:"t7m3u1", title:"A 30-60-90 Day Plan Template",
+          body:`<p>Many hiring managers explicitly ask for a 30-60-90 day plan, and even if they don't, having one ready shows initiative. <strong>Days 1–30</strong>: learn the product deeply, shadow calls, understand the health-score model and tools, and start building relationships with your accounts without making big changes yet. <strong>Days 31–60</strong>: take ownership of your book of business, run your first independent check-ins and QBRs, and start flagging risk using what you've learned. <strong>Days 61–90</strong>: contribute something beyond your own accounts — a process improvement, a pattern you've noticed worth sharing with the team — and have a clear view of your portfolio's overall health.</p>`,
+          example:`A new CSM's Day 25 milestone: "Completed shadowing on 8 customer calls across different account types; can explain the health-score model to a peer without notes; have personally reviewed all 35 accounts in my book at least once."`,
+          quiz:{q:"What's a reasonable focus for the first 30 days in a new CSM role?",
+            options:["Immediately overhauling the team's health-score model","Learning the product, tools, and accounts deeply while building relationships, without major changes yet","Avoiding all customer contact until fully trained","Focusing only on the largest account and ignoring the rest"],
+            correct:1, explain:"Early days are for absorbing context and building foundation — credibility to drive change comes after demonstrating understanding."}
+        },
+        {id:"t7m3u2", title:"Mistakes New CSMs Make (And How to Avoid Them)",
+          body:`<p>A few patterns show up constantly in new CSMs, especially those moving from a reactive background: <strong>waiting to be asked</strong> instead of proactively reaching out (the single most common one); <strong>over-promising to Product</strong> on feature timelines you don't control; <strong>avoiding hard conversations</strong> about risk because they feel uncomfortable, which only makes the eventual conversation harder; and <strong>treating every account the same</strong> instead of prioritizing time based on health and value.</p>
+          <p>The fastest way to avoid most of these: build a simple weekly habit of reviewing your top 10 highest-risk and highest-value accounts by name, rather than letting your week get entirely dictated by whoever happens to email first.</p>`,
+          example:`A new CSM notices an account looks slightly at risk in week 6 but decides to "wait and see" rather than raise it, hoping it resolves itself. By week 10, what could have been a light check-in has become a serious escalation — a direct result of avoiding the early, easier conversation.`,
+          quiz:{q:"What is one of the most common mistakes new CSMs make when transitioning from a reactive role?",
+            options:["Reaching out to customers too early","Waiting to be asked or for problems to escalate, instead of proactively addressing risk early","Reviewing accounts too frequently","Building relationships with too many stakeholders"],
+            correct:1, explain:"The reactive habit of waiting for the customer (or the problem) to come to you is the most common holdover to actively unlearn."}
+        }
+      ]
+    }
+  ]
+}
+];
+
+const GLOSSARY = [
+{term:"Customer Success Manager (CSM)", cat:"Roles & Org", def:"The role responsible for proactively guiding a customer to their desired outcome with a product, across the full lifecycle from onboarding through renewal.", ex:"A CSM notices a customer hasn't used a key feature and reaches out before it becomes a complaint."},
+{term:"Customer Support / Care", cat:"Roles & Org", def:"A reactive function that resolves inbound customer issues, typically measured by resolution time and ticket volume.", ex:"A customer can't log in; Support fixes the access issue and closes the ticket."},
+{term:"Account Management (AM)", cat:"Roles & Org", def:"A commercially-focused role centered on contracts, pricing, and revenue growth for an account, often quota-carrying.", ex:"An AM negotiates a multi-year contract renewal with a 10% price increase."},
+{term:"Technical Account Manager (TAM)", cat:"Roles & Org", def:"A CSM-equivalent role with a deeper technical/architecture focus, common at cloud and infrastructure companies.", ex:"A TAM runs a quarterly architecture and cost-optimization review with a customer's engineering team."},
+{term:"CS Operations (CS Ops)", cat:"Roles & Org", def:"The function that builds the systems CSMs rely on — health-score models, dashboards, playbooks — rather than owning accounts directly.", ex:"CS Ops builds the formula that combines usage, NPS, and support data into a single health score."},
+{term:"Onboarding Specialist / Implementation Manager", cat:"Roles & Org", def:"A focused, time-boxed role guiding a new customer through setup before they're handed to an ongoing CSM.", ex:"An Implementation Manager runs the first 30 days of setup, then hands the account to a CSM for the long term."},
+{term:"Book of Business", cat:"Roles & Org", def:"The full set of customer accounts a CSM is responsible for.", ex:"A CSM's book of business might be 40 mid-market accounts worth $3M in combined ARR."},
+{term:"Segment (Enterprise / Mid-Market / SMB)", cat:"Roles & Org", def:"A grouping of customers by size or value, used to decide how much 1:1 attention they receive.", ex:"Enterprise accounts get a dedicated CSM; SMB accounts get automated, tech-touch outreach."},
+{term:"Tech-Touch / Low-Touch / High-Touch", cat:"Roles & Org", def:"Terms describing how much direct human attention a customer segment receives — from fully automated (tech-touch) to dedicated 1:1 (high-touch).", ex:"A $200/year customer gets tech-touch onboarding emails; a $500K/year customer gets a dedicated, high-touch CSM."},
+{term:"Customer Journey", cat:"Lifecycle", def:"The full path a customer travels: typically Onboarding, Adoption, Value Realization, Renewal, and Expansion/Advocacy.", ex:"A journey map shows that most churn happens in the Onboarding stage, pointing the team to fix setup, not pricing."},
+{term:"Onboarding", cat:"Lifecycle", def:"The initial period where a new customer is set up and guided toward their first real use of the product.", ex:"Onboarding includes the kickoff call, initial configuration, and first training session."},
+{term:"Kickoff Call", cat:"Lifecycle", def:"The first formal meeting after a deal closes, used to align on goals, team, and a plan.", ex:"A kickoff call confirms the customer's goal is faster reporting, not just 'using the software.'"},
+{term:"Time to Value (TTV)", cat:"Lifecycle", def:"How long it takes a new customer to experience the outcome they bought the product for.", ex:"Reducing TTV from 45 days to 10 days by introducing a guided setup session in week one."},
+{term:"Adoption", cat:"Lifecycle", def:"The degree to which customers are actively using the features tied to their desired outcome, not just logging in.", ex:"A team logs in daily but never uses the reporting feature they bought the product for — that's low adoption."},
+{term:"Value Realization", cat:"Lifecycle", def:"The point at which a customer clearly experiences and recognizes the benefit they expected from the product.", ex:"A customer realizes value when their weekly reporting time visibly drops from 6 hours to 1.5."},
+{term:"Success Plan / Mutual Action Plan (MAP)", cat:"Lifecycle", def:"A written, shared plan listing a customer's goals, milestones, owners, and dates.", ex:"A success plan lists 'enable auto-routing by week 4, owned by the customer's IT admin.'"},
+{term:"Renewal", cat:"Lifecycle", def:"The point at which a customer's contract is up for continuation, requiring a decision to continue, downgrade, or cancel.", ex:"A CSM starts renewal conversations 90 days before the contract end date for a large account."},
+{term:"Expansion", cat:"Lifecycle", def:"Additional revenue from an existing customer, through upsell or cross-sell.", ex:"A customer upgrades from 50 to 100 seats, generating expansion revenue."},
+{term:"Upsell", cat:"Lifecycle", def:"A customer buying more of what they already have (more seats, a higher tier).", ex:"A customer moves from the Standard to the Premium usage tier."},
+{term:"Cross-sell", cat:"Lifecycle", def:"A customer buying a different product or module than what they originally purchased.", ex:"A customer who bought a CRM also purchases a separate marketing-automation module."},
+{term:"Advocacy", cat:"Lifecycle", def:"A customer actively supporting the company, e.g. through reference calls, case studies, or reviews.", ex:"A Promoter agrees to a 20-minute reference call with a prospect in a similar industry."},
+{term:"Churn", cat:"Lifecycle", def:"A customer canceling or not renewing their contract.", ex:"A customer cancels their subscription at the end of the contract term."},
+{term:"Downgrade / Contraction", cat:"Lifecycle", def:"A customer reducing their spend without fully canceling, e.g. fewer seats or a lower tier.", ex:"A customer drops from 100 to 60 seats at renewal."},
+{term:"Win-back / Save", cat:"Lifecycle", def:"An effort to retain a customer who is actively at risk of churning, or to re-acquire one who has churned.", ex:"A CSM offers a re-onboarding session after diagnosing that a churn-risk account never properly adopted the product."},
+{term:"ARR (Annual Recurring Revenue)", cat:"Metrics", def:"The annualized value of recurring subscription revenue.", ex:"A customer paying $1,000/month has $12,000 in ARR."},
+{term:"MRR (Monthly Recurring Revenue)", cat:"Metrics", def:"The monthly value of recurring subscription revenue.", ex:"A customer paying $12,000/year has $1,000 in MRR."},
+{term:"NRR (Net Revenue Retention)", cat:"Metrics", def:"The percentage of revenue retained from existing customers over a period, including expansion — can exceed 100%.", ex:"Starting with $1M ARR, losing $150K to churn/downgrades but gaining $200K in expansion gives 105% NRR."},
+{term:"GRR (Gross Revenue Retention)", cat:"Metrics", def:"The percentage of revenue retained from existing customers, excluding expansion — capped at 100%.", ex:"The same accounts above, ignoring the $200K expansion, give 85% GRR."},
+{term:"Churn Rate", cat:"Metrics", def:"The percentage of customers or revenue lost over a given period.", ex:"Losing 5 of 100 customers in a year is a 5% logo churn rate."},
+{term:"Logo Churn vs. Revenue Churn", cat:"Metrics", def:"Logo churn counts lost customers regardless of size; revenue churn counts lost dollars — a large lost account can hurt revenue churn far more than logo churn.", ex:"Losing one $500K account and keeping 99 small ones might look fine on logo churn but terrible on revenue churn."},
+{term:"Customer Lifetime Value (CLV/LTV)", cat:"Metrics", def:"The total revenue a company expects to earn from a customer over the full relationship.", ex:"A customer paying $10K/year who stays for 5 years has an LTV of roughly $50K."},
+{term:"Customer Acquisition Cost (CAC)", cat:"Metrics", def:"The total cost of acquiring a new customer, including sales and marketing spend.", ex:"Spending $50K on marketing and sales to acquire 10 customers gives a CAC of $5K per customer."},
+{term:"NPS (Net Promoter Score)", cat:"Metrics", def:"A loyalty metric based on 'how likely are you to recommend us?' (0–10), calculated as %Promoters minus %Detractors.", ex:"50% Promoters and 20% Detractors gives an NPS of 30."},
+{term:"CSAT (Customer Satisfaction Score)", cat:"Metrics", def:"A satisfaction rating for a specific interaction, usually on a 1–5 scale.", ex:"A customer rates a support interaction 5/5 right after it's resolved."},
+{term:"CES (Customer Effort Score)", cat:"Metrics", def:"A measure of how much effort it took a customer to get something done.", ex:"A customer rates an interaction low on CES because it took four transfers to resolve."},
+{term:"Customer Health Score", cat:"Metrics", def:"A composite rating (often Red/Yellow/Green or 0–100) combining usage, sentiment, support, and commercial signals to prioritize attention.", ex:"An account with falling usage and a low NPS score is flagged Red despite having no open support tickets."},
+{term:"Leading Indicator", cat:"Metrics", def:"A signal that predicts a future outcome early enough to act on it.", ex:"Declining weekly usage is a leading indicator of future churn."},
+{term:"Lagging Indicator", cat:"Metrics", def:"A signal that confirms an outcome after it has already happened.", ex:"Churn rate itself is a lagging indicator — by the time it's measured, the customer is already gone."},
+{term:"Adoption Rate", cat:"Metrics", def:"The percentage of available or purchased features/seats actually being used.", ex:"A customer using 3 of 10 purchased licenses has a 30% seat adoption rate."},
+{term:"Renewal Rate", cat:"Metrics", def:"The percentage of customers or revenue that renews at the end of a contract term.", ex:"Renewing 90 of 100 expiring contracts gives a 90% renewal rate."},
+{term:"Whitespace", cat:"Metrics", def:"Unrealized expansion opportunity within an existing account — products, seats, or teams not yet using the offering.", ex:"A customer uses the product in one department; three other departments at the same company represent whitespace."},
+{term:"At-Risk Account", cat:"Risk & Frameworks", def:"A customer showing signals (usage drop, sentiment decline, champion loss) suggesting they may not renew or expand.", ex:"An account with a 40% usage drop and an unresponsive contact is marked at-risk."},
+{term:"Red / Yellow / Green Flag", cat:"Risk & Frameworks", def:"A simple status system describing account health: Green (healthy), Yellow (emerging concern), Red (active risk).", ex:"A Yellow-flagged account gets an earlier-than-usual check-in; a Red-flagged one triggers an internal escalation."},
+{term:"Escalation", cat:"Risk & Frameworks", def:"The process of involving additional people (managers, executives, cross-functional teams) when an account risk exceeds what a CSM can resolve alone.", ex:"A CSM escalates a Red account to their manager and a sales leader 30 days before renewal."},
+{term:"Executive Sponsor", cat:"Risk & Frameworks", def:"A senior leader on the vendor's side who builds a relationship with senior leadership on the customer's side, often activated for at-risk or strategic accounts.", ex:"A VP joins a call with the customer's CFO to address a stalled renewal."},
+{term:"Champion", cat:"Risk & Frameworks", def:"A person inside the customer's organization who actively advocates for the product internally.", ex:"A champion pushes for renewal budget approval inside their own company, without being asked."},
+{term:"Stakeholder Map", cat:"Risk & Frameworks", def:"An overview of everyone relevant to an account — champion, economic buyer, end users, and potential detractors.", ex:"A stakeholder map shows the day-to-day admin is a fan, but the VP who controls budget has never engaged."},
+{term:"RACI", cat:"Risk & Frameworks", def:"A framework defining who is Responsible, Accountable, Consulted, and Informed for a given task or project.", ex:"In an onboarding RACI, the customer's IT admin is Responsible for data import; the CSM is Accountable for the overall timeline."},
+{term:"Playbook", cat:"Risk & Frameworks", def:"A pre-built, repeatable plan for handling a common situation, such as a churn risk or a low-adoption account.", ex:"A churn-save playbook outlines steps to diagnose the cause and stabilize an at-risk account."},
+{term:"QBR (Quarterly Business Review)", cat:"Risk & Frameworks", def:"A recurring meeting reviewing progress, usage, and plans, typically run every quarter for important accounts.", ex:"A QBR reviews the past quarter's adoption stats and sets goals for the next."},
+{term:"EBR (Executive Business Review)", cat:"Risk & Frameworks", def:"A QBR-like meeting pitched at senior executives, focused on strategic ROI rather than day-to-day usage.", ex:"An EBR opens with the dollar value of time saved last quarter, not a feature walkthrough."},
+{term:"Customer Advisory Board (CAB)", cat:"Risk & Frameworks", def:"A recurring group of select customers a company consults for product and strategy feedback.", ex:"A CAB of 12 top customers meets twice a year to give input on the product roadmap."},
+{term:"Voice of Customer (VoC)", cat:"Risk & Frameworks", def:"A structured process for collecting and feeding customer feedback into product and business decisions.", ex:"Recurring feedback about a missing integration, collected via VoC, gets prioritized on the product roadmap."},
+{term:"SLA (Service Level Agreement)", cat:"Risk & Frameworks", def:"A formal commitment to a level of service, such as response time or uptime.", ex:"An SLA might guarantee a response to critical issues within 4 hours."},
+{term:"Customer Success Platform (CSP)", cat:"Tools", def:"Software purpose-built for managing customer health, usage, and playbooks at scale, e.g. Gainsight, Totango, ChurnZero, Vitally, Catalyst.", ex:"A CSP shows a single view combining usage trends, support history, and health score for each account."},
+{term:"CRM (Customer Relationship Management)", cat:"Tools", def:"The system of record for customer/contact/contract data, e.g. Salesforce or HubSpot.", ex:"A CSM checks the CRM to see what the sales team promised the customer before onboarding began."},
+{term:"In-App Messaging / Digital Programs", cat:"Tools", def:"Automated, in-product communications (tooltips, checklists, nudges) used to guide customers at scale without 1:1 calls.", ex:"A new user sees an in-app checklist guiding them through their first three key actions."},
+{term:"Call Intelligence", cat:"Tools", def:"Software that records and analyzes calls for sentiment, talk-time, and risk signals, e.g. Gong, Chorus.", ex:"A tool flags that a customer mentioned 'evaluating other options' during a call."},
+{term:"BI / Dashboarding Tools", cat:"Tools", def:"Business intelligence tools used to visualize metrics like NRR, health scores, or renewal pipeline, e.g. Looker, Tableau.", ex:"A CSM checks a Looker dashboard each Monday to see which accounts' health scores dropped over the weekend."},
+{term:"Product-Led Growth (PLG)", cat:"Tools", def:"A go-to-market motion where customers can sign up and get value with little or no sales involvement.", ex:"A user signs up for a free trial and starts using the core product without ever speaking to a salesperson."}
+];
+
+/* ============== STATE & PERSISTENCE ============== */
+let progress = { completed:[], lastUnit:null };
+let glossFilter = ""; let glossCat = "All";
+let currentQuizPick = {};
+let quizSubmitted = {};
+
+function flattenUnits(){
+  let arr=[];
+  TRAILS.forEach(t=>t.modules.forEach(m=>m.units.forEach(u=>arr.push({...u, trailId:t.id, moduleId:m.id}))));
+  return arr;
+}
+const ALL_UNITS = flattenUnits();
+const TOTAL_POINTS = ALL_UNITS.length * POINTS_PER_UNIT;
+
+async function loadProgress(){
+  try{
+    const raw = localStorage.getItem('csm-field-guide-progress');
+    if(raw){ progress = JSON.parse(raw); }
+  }catch(e){ /* no saved progress yet, or storage unavailable */ }
+}
+async function saveProgress(){
+  try{ localStorage.setItem('csm-field-guide-progress', JSON.stringify(progress)); }
+  catch(e){ console.error('save failed', e); }
+}
+
+function pointsEarned(){ return progress.completed.length * POINTS_PER_UNIT; }
+function rankFor(pts){
+  let r = RANKS[0];
+  for(const rk of RANKS){ if(pts>=rk.min) r=rk; }
+  return r;
+}
+function moduleComplete(mod){ return mod.units.every(u=>progress.completed.includes(u.id)); }
+function trailModulesComplete(trail){ return trail.modules.filter(moduleComplete).length; }
+function trailComplete(trail){ return trailModulesComplete(trail)===trail.modules.length; }
+
+/* ============== ROUTING / RENDER ============== */
+let state = { view:'dashboard', trailId:null, moduleId:null, unitId:null };
+
+function toggleSidebar(force){
+  const sb = document.getElementById('sidebar'); const ov = document.getElementById('overlay');
+  const open = force!==undefined ? force : !sb.classList.contains('open');
+  sb.classList.toggle('open', open); ov.classList.toggle('show', open);
+}
+function goDashboard(){ state={view:'dashboard'}; render(); toggleSidebar(false); }
+function openGlossary(){ state={view:'glossary'}; render(); toggleSidebar(false); }
+function openTrail(id){ state={view:'trail', trailId:id}; render(); toggleSidebar(false); }
+function openModule(tId,mId){ state={view:'module', trailId:tId, moduleId:mId}; render(); toggleSidebar(false); }
+function openUnit(tId,mId,uId){ state={view:'unit', trailId:tId, moduleId:mId, unitId:uId}; quizSubmitted[uId]=quizSubmitted[uId]||false; render(); toggleSidebar(false); }
+
+function findTrail(id){ return TRAILS.find(t=>t.id===id); }
+function findModule(tId,mId){ return findTrail(tId).modules.find(m=>m.id===mId); }
+function findUnit(tId,mId,uId){ return findModule(tId,mId).units.find(u=>u.id===uId); }
+
+async function completeUnit(uId){
+  if(!progress.completed.includes(uId)){ progress.completed.push(uId); }
+  progress.lastUnit = {trailId:state.trailId, moduleId:state.moduleId, unitId:uId};
+  await saveProgress();
+  // advance to next unit in module, else back to module view
+  const mod = findModule(state.trailId, state.moduleId);
+  const idx = mod.units.findIndex(u=>u.id===uId);
+  if(idx < mod.units.length-1){ openUnit(state.trailId, state.moduleId, mod.units[idx+1].id); }
+  else{ openModule(state.trailId, state.moduleId); }
+}
+
+function pickOption(uId, idx){ currentQuizPick[uId]=idx; render(); }
+function submitQuiz(uId){ quizSubmitted[uId]=true; render(); }
+
+async function resetProgress(){
+  if(!confirm("This clears all your saved progress on this device. Continue?")) return;
+  progress = {completed:[], lastUnit:null};
+  await saveProgress();
+  goDashboard();
+}
+
+function continueCta(){
+  if(progress.lastUnit){
+    const {trailId,moduleId,unitId}=progress.lastUnit;
+    return `<button class="hero-cta" onclick="openUnit('${trailId}','${moduleId}','${unitId}')">Resume where you left off →</button>`;
+  }
+  return `<button class="hero-cta" onclick="openTrail('${TRAILS[0].id}')">Start Trail I: ${TRAILS[0].title} →</button>`;
+}
+
+function renderSidebarNav(){
+  let html = '';
+  TRAILS.forEach(t=>{
+    const totalU = t.modules.reduce((a,m)=>a+m.units.length,0);
+    const doneU = t.modules.reduce((a,m)=>a+m.units.filter(u=>progress.completed.includes(u.id)).length,0);
+    const pct = totalU? Math.round(doneU/totalU*100):0;
+    const active = state.trailId===t.id ? 'active':'';
+    html += `<button class="nav-item ${active}" onclick="openTrail('${t.id}')">
+      <span class="nav-stamp ${pct===100?'done':''}">${t.stamp}</span>
+      <span class="nav-progress-row">
+        <span style="font-size:12.5px;">${t.title}</span>
+        <span class="bar"><i style="width:${pct}%"></i></span>
+      </span>
+    </button>`;
+  });
+  document.getElementById('trail-nav').innerHTML = `<div class="nav-label">Trails</div>${html}`;
+  document.getElementById('nav-dashboard').classList.toggle('active', state.view==='dashboard');
+  document.getElementById('nav-glossary').classList.toggle('active', state.view==='glossary');
+}
+
+function renderDashboard(){
+  const pts = pointsEarned(); const rank = rankFor(pts);
+  const pct = Math.round((pts/TOTAL_POINTS)*100);
+  const circumference = 2*Math.PI*42;
+  const offset = circumference - (pct/100)*circumference;
+  return `
+  <div class="hero contours">
+    <div class="hero-left">
+      <div class="eyebrow">Welcome back, Trailblazer</div>
+      <h2>Basecamp: the CSM Field Guide</h2>
+      <p>A self-paced handbook built for people moving from Customer Care into Customer Success Management — seven trails, a full glossary, real-world patterns, and a career toolkit for your job search. Nothing here is locked or timed; explore in any order.</p>
+      ${continueCta()}
+    </div>
+    <div class="ring-wrap">
+      <svg width="104" height="104" viewBox="0 0 104 104">
+        <circle cx="52" cy="52" r="42" fill="none" stroke="rgba(241,236,220,0.12)" stroke-width="9"/>
+        <circle cx="52" cy="52" r="42" fill="none" stroke="#C9A227" stroke-width="9" stroke-linecap="round"
+          stroke-dasharray="${circumference}" stroke-dashoffset="${offset}" transform="rotate(-90 52 52)"/>
+        <text x="52" y="58" text-anchor="middle" class="ring-num">${pct}%</text>
+      </svg>
+      <div class="rank">${pts} / ${TOTAL_POINTS} pts<b>${rank.name}</b></div>
+    </div>
+  </div>
+  <div class="section-title"><h3>Your trails</h3><small class="mono">${TRAILS.length} trails · ${ALL_UNITS.length} units</small></div>
+  <div class="trail-grid">
+    ${TRAILS.map(t=>{
+      const totalU = t.modules.reduce((a,m)=>a+m.units.length,0);
+      const doneU = t.modules.reduce((a,m)=>a+m.units.filter(u=>progress.completed.includes(u.id)).length,0);
+      const pctT = totalU? Math.round(doneU/totalU*100):0;
+      return `<div class="trail-card" onclick="openTrail('${t.id}')">
+        <div class="trail-top"><div class="stamp">${t.stamp}</div><h4>${t.title}</h4></div>
+        <p>${t.blurb}</p>
+        <div class="bar"><i style="width:${pctT}%"></i></div>
+        <div class="trail-meta"><span>${doneU}/${totalU} units</span><span>${pctT}%</span></div>
+      </div>`;
+    }).join('')}
+  </div>`;
+}
+
+function renderTrail(){
+  const t = findTrail(state.trailId);
+  const totalU = t.modules.reduce((a,m)=>a+m.units.length,0);
+  const doneU = t.modules.reduce((a,m)=>a+m.units.filter(u=>progress.completed.includes(u.id)).length,0);
+  let html = `<div class="crumbs"><button onclick="goDashboard()">Dashboard</button> / <span>${t.title}</span></div>
+  <div class="trail-header"><div class="stamp">${t.stamp}</div><h2>${t.title}</h2><p>${t.blurb}</p></div>
+  <div class="waypoint-list">`;
+  t.modules.forEach(m=>{
+    const doneInMod = m.units.filter(u=>progress.completed.includes(u.id)).length;
+    const complete = doneInMod===m.units.length;
+    html += `<div class="module-card ${complete?'complete':''}" onclick="openModule('${t.id}','${m.id}')">
+      <div class="module-row">
+        <div><h4>${m.title}</h4><p>${m.summary}</p></div>
+        <div style="display:flex;align-items:center;gap:14px;">
+          <span class="module-flag ${complete?'done':''}">${doneInMod}/${m.units.length} units${complete?' ✓':''}</span>
+          <span class="chev">›</span>
+        </div>
+      </div>
+    </div>`;
+  });
+  html += `</div>`;
+  if(trailComplete(t)){
+    html += `<div class="ribbon"><div class="stamp">${t.stamp}</div><div><b>Trail complete — ${t.title}</b><span>You've cleared all ${t.modules.length} modules in this trail. Nice work.</span></div></div>`;
+  }
+  return html;
+}
+
+function renderModule(){
+  const t = findTrail(state.trailId); const m = findModule(state.trailId, state.moduleId);
+  let html = `<div class="crumbs"><button onclick="goDashboard()">Dashboard</button> / <button onclick="openTrail('${t.id}')">${t.title}</button> / <span>${m.title}</span></div>
+  <div class="trail-header"><h2 style="font-size:24px;">${m.title}</h2><p>${m.summary}</p></div>
+  <div class="unit-grid">`;
+  m.units.forEach(u=>{
+    const done = progress.completed.includes(u.id);
+    html += `<div class="unit-card" onclick="openUnit('${t.id}','${m.id}','${u.id}')">
+      <div class="unit-check ${done?'done':''}">${done?'✓':''}</div>
+      <h4>${u.title}</h4>
+      <span class="go">›</span>
+    </div>`;
+  });
+  html += `</div>`;
+  return html;
+}
+
+function renderUnit(){
+  const t = findTrail(state.trailId); const m = findModule(state.trailId, state.moduleId); const u = findUnit(state.trailId, state.moduleId, state.unitId);
+  const done = progress.completed.includes(u.id);
+  const submitted = !!quizSubmitted[u.id];
+  const pick = currentQuizPick[u.id];
+  let optHtml = '';
+  u.quiz.options.forEach((opt,i)=>{
+    let cls='opt';
+    if(submitted){ if(i===u.quiz.correct) cls+=' correct'; else if(i===pick) cls+=' wrong'; }
+    optHtml += `<label class="${cls}"><input type="radio" name="q-${u.id}" ${pick===i?'checked':''} ${submitted?'disabled':''} onclick="pickOption('${u.id}',${i})"><span>${opt}</span></label>`;
+  });
+  let feedback = '';
+  if(submitted){
+    const isCorrect = pick===u.quiz.correct;
+    feedback = `<div class="feedback ${isCorrect?'ok':'no'}">${isCorrect?'Correct. ':'Not quite. '}${u.quiz.explain}</div>`;
+  }
+  return `
+  <div class="crumbs"><button onclick="goDashboard()">Dashboard</button> / <button onclick="openTrail('${t.id}')">${t.title}</button> / <button onclick="openModule('${t.id}','${m.id}')">${m.title}</button> / <span>${u.title}</span></div>
+  <div class="lesson">
+    <h2>${u.title}</h2>
+    <div class="body">${u.body}</div>
+    <div class="callout"><div class="tag">Example</div><p>${u.example}</p></div>
+    <div class="quiz">
+      <div class="tag">Quick check</div>
+      <h4>${u.quiz.q}</h4>
+      ${optHtml}
+      ${pick!==undefined && !submitted ? `<button class="quiz-btn" onclick="submitQuiz('${u.id}')">Check answer</button>` : (!submitted ? `<button class="quiz-btn" disabled>Check answer</button>`:'')}
+      ${feedback}
+    </div>
+    <div class="lesson-nav">
+      <span class="mono" style="font-size:12px;color:var(--muted);">${done? '✓ Completed' : 'Not yet completed'}</span>
+      <button class="complete-btn" onclick="completeUnit('${u.id}')">${done?'Continue':'Mark complete & continue'} →</button>
+    </div>
+  </div>`;
+}
+
+function renderGlossary(){
+  const cats = ["All", ...new Set(GLOSSARY.map(g=>g.cat))];
+  const filtered = GLOSSARY.filter(g=>{
+    const matchesCat = glossCat==="All" || g.cat===glossCat;
+    const matchesText = !glossFilter || g.term.toLowerCase().includes(glossFilter.toLowerCase()) || g.def.toLowerCase().includes(glossFilter.toLowerCase());
+    return matchesCat && matchesText;
+  }).sort((a,b)=>a.term.localeCompare(b.term));
+  return `
+  <div class="gloss-head">
+    <div class="crumbs"><button onclick="goDashboard()">Dashboard</button> / <span>Glossary</span></div>
+    <h2>The CSM Glossary</h2>
+    <p style="color:var(--muted);font-size:14px;margin-top:6px;max-width:600px;">Every core term, in plain language, with a simple example. Search or filter by category.</p>
+    <div class="download-bar">
+      <p><b>Download the full glossary</b>All 60 terms as a formatted PDF — handy for studying offline or printing before an interview.</p>
+      <button class="dl-btn" onclick="downloadGlossaryPDF()">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 1v9M5 7l3 3 3-3M2 11v2a1 1 0 001 1h10a1 1 0 001-1v-2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Download PDF
+      </button>
+    </div>
+    <input class="gloss-search" placeholder="Search terms (e.g. 'NRR', 'champion', 'TTV')..." value="${glossFilter}" oninput="glossFilter=this.value; render();">
+    <div class="chips">${cats.map(c=>`<button class="chip ${glossCat===c?'active':''}" onclick="glossCat='${c}'; render();">${c}</button>`).join('')}</div>
+  </div>
+  <div class="gloss-grid">
+    ${filtered.length ? filtered.map(g=>`
+      <div class="term-card">
+        <h4>${g.term}</h4>
+        <div class="def">${g.def}</div>
+        <div class="ex"><b>EXAMPLE&nbsp;</b>${g.ex}</div>
+      </div>`).join('') : `<div class="empty-state">No terms match "${glossFilter}". Try a different search or clear the category filter.</div>`}
+  </div>`;
+}
+
+function render(){
+  renderSidebarNav();
+  const main = document.getElementById('main');
+  let toggle = `<button class="menu-toggle" onclick="toggleSidebar()">☰ Menu</button>`;
+  if(state.view==='dashboard') main.innerHTML = toggle + renderDashboard();
+  else if(state.view==='trail') main.innerHTML = toggle + renderTrail();
+  else if(state.view==='module') main.innerHTML = toggle + renderModule();
+  else if(state.view==='unit') main.innerHTML = toggle + renderUnit();
+  else if(state.view==='glossary') main.innerHTML = toggle + renderGlossary();
+  window.scrollTo(0,0);
+}
+
+/* ============== PDF DOWNLOAD ============== */
+function downloadGlossaryPDF(){
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation:'portrait', unit:'mm', format:'a4' });
+  const W = 210; const H = 297;
+  const margin = 15; const contentW = W - margin*2;
+
+  const CAT_COLORS = {
+    "Roles & Org":       [62,128,121],
+    "Lifecycle":         [122,95,160],
+    "Metrics":           [201,162,39],
+    "Risk & Frameworks": [192,80,58],
+    "Tools":             [74,127,175]
+  };
+  const CATEGORIES = ["Roles & Org","Lifecycle","Metrics","Risk & Frameworks","Tools"];
+
+  // ── cover page ──────────────────────────────────────────────────────────
+  doc.setFillColor(19,32,28);
+  doc.rect(0,0,W,H,'F');
+  doc.setFillColor(201,162,39);
+  doc.rect(0,0,W,8,'F');
+  doc.setFillColor(62,128,121);
+  doc.rect(0,H-6,W,6,'F');
+  // compass circle
+  doc.setDrawColor(201,162,39); doc.setLineWidth(1);
+  doc.circle(W/2, H*0.42, 20, 'S');
+  doc.setFillColor(201,162,39);
+  doc.circle(W/2, H*0.42, 2, 'F');
+  // title text
+  doc.setTextColor(201,162,39);
+  doc.setFont('helvetica','bold'); doc.setFontSize(9);
+  doc.text('BASECAMP', W/2, H*0.56, {align:'center'});
+  doc.setTextColor(241,236,220);
+  doc.setFontSize(26);
+  doc.text('The CSM Glossary', W/2, H*0.62, {align:'center'});
+  doc.setTextColor(224,193,88); doc.setFont('helvetica','normal'); doc.setFontSize(10);
+  doc.text('60 terms every Customer Success Manager needs to know', W/2, H*0.67, {align:'center'});
+  doc.setTextColor(110,124,115); doc.setFontSize(8.5);
+  doc.text('Part of the Basecamp: CSM Field Guide', W/2, H*0.72, {align:'center'});
+  // category pills
+  const pillW=34; const pillGap=4;
+  const totalPillW = CATEGORIES.length*(pillW+pillGap)-pillGap;
+  let px = (W-totalPillW)/2;
+  CATEGORIES.forEach(cat=>{
+    const col = CAT_COLORS[cat];
+    doc.setFillColor(...col);
+    doc.roundedRect(px, H*0.77, pillW, 7, 3, 3, 'F');
+    doc.setTextColor(255,255,255); doc.setFont('helvetica','bold'); doc.setFontSize(5.5);
+    doc.text(cat.toUpperCase(), px+pillW/2, H*0.77+4.5, {align:'center'});
+    px += pillW+pillGap;
+  });
+
+  // ── contents page ────────────────────────────────────────────────────────
+  doc.addPage();
+  const drawPageChrome = ()=>{
+    doc.setFillColor(19,32,28);
+    doc.rect(0,0,W,13,'F');
+    doc.setTextColor(201,162,39); doc.setFont('helvetica','bold'); doc.setFontSize(7);
+    doc.text('BASECAMP: THE CSM GLOSSARY', margin, 8.5);
+    doc.setTextColor(110,124,115); doc.setFont('helvetica','normal'); doc.setFontSize(7);
+    doc.text('Basecamp · CSM Field Guide', W-margin, 8.5, {align:'right'});
+    doc.setDrawColor(212,205,184); doc.setLineWidth(0.4);
+    doc.line(margin, H-12, W-margin, H-12);
+    doc.setTextColor(110,124,115); doc.setFontSize(7);
+    doc.text(String(doc.internal.getCurrentPageInfo().pageNumber - 1), W/2, H-8, {align:'center'});
+  };
+  drawPageChrome();
+
+  doc.setTextColor(19,32,28); doc.setFont('helvetica','bold'); doc.setFontSize(16);
+  doc.text('Contents', margin, 26);
+  doc.setDrawColor(201,162,39); doc.setLineWidth(1);
+  doc.line(margin, 29, W-margin, 29);
+
+  let cy = 37;
+  CATEGORIES.forEach(cat=>{
+    const count = GLOSSARY.filter(g=>g.cat===cat).length;
+    const col = CAT_COLORS[cat];
+    doc.setFillColor(...col);
+    doc.roundedRect(margin-1, cy-4, 3, 7, 1,1,'F');
+    doc.setTextColor(...col); doc.setFont('helvetica','bold'); doc.setFontSize(10);
+    doc.text(cat, margin+5, cy+0.5);
+    doc.setTextColor(110,124,115); doc.setFont('helvetica','normal'); doc.setFontSize(9);
+    doc.text(`${count} terms`, W-margin, cy+0.5, {align:'right'});
+    doc.setDrawColor(212,205,184); doc.setLineWidth(0.3);
+    doc.line(margin, cy+5, W-margin, cy+5);
+    cy += 13;
+  });
+  doc.setTextColor(110,124,115); doc.setFont('helvetica','normal'); doc.setFontSize(8.5);
+  doc.text(`Total: ${GLOSSARY.length} terms across ${CATEGORIES.length} categories`, margin, cy+6);
+
+  // ── glossary entries ──────────────────────────────────────────────────────
+  const sorted = [...GLOSSARY].sort((a,b)=>{
+    const ci = CATEGORIES.indexOf(a.cat) - CATEGORIES.indexOf(b.cat);
+    return ci !== 0 ? ci : a.term.localeCompare(b.term);
+  });
+
+  let currentCat = null; let y = 20;
+  const lineH = 5; const blockPad = 4; const blockGap = 3;
+
+  const newPage = ()=>{
+    doc.addPage();
+    drawPageChrome();
+    y = 20;
+  };
+  const ensureSpace = (needed)=>{ if(y + needed > H - 18) newPage(); };
+
+  doc.addPage(); drawPageChrome();
+
+  sorted.forEach(g=>{
+    if(g.cat !== currentCat){
+      currentCat = g.cat;
+      ensureSpace(16);
+      const col = CAT_COLORS[g.cat];
+      doc.setFillColor(...col);
+      doc.roundedRect(margin, y, contentW, 9, 2,2,'F');
+      doc.setTextColor(255,255,255); doc.setFont('helvetica','bold'); doc.setFontSize(8);
+      doc.text(g.cat.toUpperCase(), margin+4, y+6);
+      y += 13;
+    }
+
+    // measure content height
+    doc.setFontSize(9.5);
+    const termLines = doc.splitTextToSize(g.term, contentW-8);
+    doc.setFontSize(8.5);
+    const defLines  = doc.splitTextToSize(g.def, contentW-8);
+    const exLines   = doc.splitTextToSize(`Example: ${g.ex}`, contentW-8);
+    const blockH = blockPad + termLines.length*5 + defLines.length*4.5 + 3 + exLines.length*4 + blockPad;
+
+    ensureSpace(blockH + blockGap);
+
+    // background
+    doc.setFillColor(247,244,237);
+    doc.roundedRect(margin, y, contentW, blockH, 2,2,'F');
+    // left colour bar
+    const col = CAT_COLORS[g.cat];
+    doc.setFillColor(...col);
+    doc.roundedRect(margin, y, 3, blockH, 1,1,'F');
+
+    let ty = y + blockPad + 4;
+    // term
+    doc.setTextColor(19,32,28); doc.setFont('helvetica','bold'); doc.setFontSize(9.5);
+    doc.text(termLines, margin+7, ty); ty += termLines.length*5 + 1;
+    // definition
+    doc.setTextColor(40,55,48); doc.setFont('helvetica','normal'); doc.setFontSize(8.5);
+    doc.text(defLines, margin+7, ty); ty += defLines.length*4.5 + 2;
+    // example label
+    doc.setTextColor(...col); doc.setFont('helvetica','bold'); doc.setFontSize(7);
+    doc.text('EXAMPLE', margin+7, ty); ty += 4;
+    // example text
+    doc.setTextColor(110,124,115); doc.setFont('helvetica','italic'); doc.setFontSize(7.5);
+    doc.text(exLines, margin+7, ty);
+
+    y += blockH + blockGap;
+  });
+
+  doc.save('csm-glossary-basecamp.pdf');
+}
+
+(async function init(){
+  await loadProgress();
+  render();
+})();
+</script>
+</body>
+</html>
